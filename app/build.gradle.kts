@@ -10,22 +10,26 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.practicaanimacion"
+        applicationId = "com.tetrisjacp.arcade"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        if (!System.getenv("KEYSTORE_FILE").isNullOrBlank()) {
+        val keystoreFile = System.getenv("KEYSTORE_FILE")
+        val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+        val releaseKeyAlias = System.getenv("KEY_ALIAS")
+        val releaseKeyPassword = System.getenv("KEY_PASSWORD")
+        if (listOf(keystoreFile, keystorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }) {
             create("release") {
-                storeFile = file(System.getenv("KEYSTORE_FILE"))
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
+                storeFile = file(requireNotNull(keystoreFile))
+                storePassword = keystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }

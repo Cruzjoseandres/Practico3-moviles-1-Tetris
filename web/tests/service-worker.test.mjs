@@ -20,7 +20,7 @@ function worker() {
     const sandbox = {
         URL, Response,
         self: { location: { origin: 'https://tetris.test' }, addEventListener: (name, fn) => listeners.set(name, fn), skipWaiting: () => skips++, clients: { claim: async () => claims++ } },
-        caches: { open: async () => cache, keys: async () => ['tetrisjacp-v12', 'tetrisjacp-v13', 'another-app'], delete: async key => deleted.push(key) },
+        caches: { open: async () => cache, keys: async () => ['tetrisjacp-v13', 'tetrisjacp-v14', 'another-app'], delete: async key => deleted.push(key) },
         fetch: async (request, options) => {
             requests.push({ request, options });
             if (offline) throw new Error('offline');
@@ -44,15 +44,26 @@ function worker() {
         }
     };
 }
-test('precache incluye todos los módulos locales y espera aceptación', async () => {
+test('precache completo activa la versión nueva automáticamente sin mensajes ni clics', async () => {
     const sw = worker();
     await sw.lifecycle('install');
-    assert.equal(sw.counts().skips, 0);
-    sw.listeners.get('message')({ data: { type: 'SKIP_WAITING' } });
     assert.equal(sw.counts().skips, 1);
     await sw.lifecycle('activate');
-    assert.deepEqual(sw.deleted, ['tetrisjacp-v12']);
+    assert.deepEqual(sw.deleted, ['tetrisjacp-v13']);
     assert.equal(sw.counts().claims, 1);
+});
+
+test('la Web elimina la interfaz de actualización y conserva la descarga APK', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+    const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+    const serviceWorker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(html, /updateBanner|btnActualizar|Nueva versión disponible|Actualizar ahora/);
+    assert.doesNotMatch(css, /updateBanner|btnActualizar/);
+    assert.doesNotMatch(app, /initUpdates|updates\.js/);
+    assert.doesNotMatch(serviceWorker, /updates\.js/);
+    assert.equal(existsSync(new URL('../js/updates.js', import.meta.url)), false);
+    assert.match(html, /href="\/download\/TetrisJACP\.apk"/);
 });
 test('version.json siempre usa red sin almacenar una copia obsoleta', async () => {
     const sw = worker();

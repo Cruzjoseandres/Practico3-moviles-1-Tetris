@@ -5,7 +5,6 @@ import { PuntajeStorage } from './storage/PuntajeStorage.js';
 import { SoundEffects } from './audio/SoundEffects.js';
 import { PlayerProfile } from './storage/PlayerProfile.js';
 import { ProfilePanel, toast } from './ui/ProfilePanel.js';
-import { initUpdates } from './updates.js';
 
 class TetrisApp {
     constructor() {
@@ -62,7 +61,6 @@ class TetrisApp {
         this.lastRank = this.profile.rank;
         this.renderer.setTheme(this.profile.data.theme);
         this.profilePanel = new ProfilePanel(this.profile, index => this.renderer.setTheme(index));
-        initUpdates(() => this.detenerJuego());
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && this.juegoActivo && !this.estaPausado) this.pausarJuego();
         });
@@ -163,6 +161,18 @@ class TetrisApp {
     }
 
     initPWA() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => {
+                // La activación es silenciosa; no interrumpir la partida con recargas.
+                const update = () => registration.update().catch(() => {});
+                window.addEventListener('focus', update);
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) update();
+                });
+                update();
+            }).catch(() => { /* Sin conexión: conservar la sesión y la caché existente. */ });
+        }
+
         // Capturar evento de instalación en Android / Chrome
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();

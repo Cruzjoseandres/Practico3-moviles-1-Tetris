@@ -112,7 +112,7 @@ class UpdateManager(context: Context) {
         val archiveVersion = SemanticVersion.parse(archive.versionName.orEmpty())
         val installedVersion = SemanticVersion.parse(BuildConfig.VERSION_NAME)
         require(archiveVersion != null && installedVersion != null && archiveVersion > installedVersion) { "El APK ya está instalado o es anterior." }
-        val uri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

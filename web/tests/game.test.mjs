@@ -4,7 +4,6 @@ import { fallSpeed, LockDelay } from '../js/models/GameRules.js';
 import { FabricarPiezas } from '../js/models/FabricarPiezas.js';
 import { TableroJuego } from '../js/models/TableroJuego.js';
 import { PlayerProfile, dailyMissions } from '../js/storage/PlayerProfile.js';
-import { newerVersion } from '../js/updates.js';
 
 test('curva progresiva con mínimo 140 ms', () => {
     assert.equal(fallSpeed(1), 1000);
@@ -92,10 +91,4 @@ test('perfil persiste, misiones recompensan una vez y cambian por fecha local', 
     assert.equal(restored.data.daily.lines, 0);
     assert.deepEqual(restored.data.daily.claimed, []);
     assert.equal(dailyMissions(day).length, 3);
-});
-test('comparación numérica de versiones', () => {
-    assert.ok(newerVersion('v1.10.0', '1.2.0'));
-    assert.equal(newerVersion('1.2.0', '1.2.0'), false);
-    assert.equal(newerVersion('1.1', '1.2.0'), false);
-    assert.equal(newerVersion('basura', '1.2.0'), false);
 });

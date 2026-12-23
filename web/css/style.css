@@ -481,7 +481,7 @@ button, .btn-gradiente, .btn-secundario, .btn-icono-sm, .btn-rotar, .btn-bajar,
     box-shadow: 0 0 18px rgba(0, 229, 255, 0.18);
 }
 
-.theme-option:active:not(:disabled), #btnActualizar:active {
+.theme-option:active:not(:disabled) {
     transform: scale(0.97);
 }
 
@@ -562,8 +562,5 @@ button, .btn-gradiente, .btn-secundario, .btn-icono-sm, .btn-rotar, .btn-bajar,
 .board-feedback { position:absolute; inset:35% 0 auto; z-index:5; white-space:pre-line; text-align:center; font-weight:900; color:#fff; text-shadow:0 2px 12px #00e5ff; pointer-events:none; opacity:0; transform:translateY(8px); transition:opacity 200ms ease-out, transform 200ms ease-out; }
 .board-feedback.visible { opacity:1; transform:translateY(0); }
 .board-feedback.salida { opacity:0; transform:translateY(-16px); }
-#updateBanner { position:fixed; z-index:130; top:max(16px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(90vw,440px); padding:14px 16px; border:1px solid rgba(0,229,255,0.45); border-radius:16px; background:rgba(17,21,38,0.96); backdrop-filter:blur(12px); color:#fff; box-shadow:0 12px 32px rgba(0,0,0,0.55); }
-#updateBanner:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-#btnActualizar { background:linear-gradient(135deg, #00e5ff, #38bdf8); color:#06121a; font-family:var(--font-heading); font-size:0.72rem; font-weight:700; padding:9px 14px; border-radius:10px; transition:transform 150ms cubic-bezier(0.23,1,0.32,1); }
 #pantallaMenu { overflow:auto; }
-@media (prefers-reduced-motion:reduce) { .achievement-toast,.board-feedback,.theme-option,.player-card,.btn-score-secondary,.btn-install-pill,.btn-apk-pill,#btnActualizar { transition:none; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .achievement-toast,.board-feedback,.theme-option,.player-card,.btn-score-secondary,.btn-install-pill,.btn-apk-pill { transition:none; transform:none; } }

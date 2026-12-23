@@ -1,7 +1,7 @@
-// Edición 1.2.0: activación explícita y conservación del perfil local.
-const CACHE_NAME = 'tetrisjacp-v13';
+// Actualizaciones silenciosas: activar la caché nueva sin pedir confirmación.
+const CACHE_NAME = 'tetrisjacp-v14';
 const ASSETS_TO_CACHE = [
-    './', './manifest.json', './css/style.css', './js/app.js', './js/updates.js',
+    './', './manifest.json', './css/style.css', './js/app.js',
     './js/audio/SoundEffects.js', './js/models/Square.js', './js/models/Pieza.js',
     './js/models/Piezas.js', './js/models/FabricarPiezas.js', './js/models/TableroJuego.js',
     './js/models/GameRules.js', './js/storage/PuntajeStorage.js', './js/storage/PlayerProfile.js',
@@ -14,10 +14,8 @@ self.addEventListener('install', event => {
         // Si falla un módulo local, mantener la versión anterior completa.
         await cache.addAll(ASSETS_TO_CACHE);
         await cache.add('https://cdn.tailwindcss.com').catch(() => {});
+        await self.skipWaiting();
     })());
-});
-self.addEventListener('message', event => {
-    if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', event => {
     event.waitUntil(caches.keys().then(keys => Promise.all(
