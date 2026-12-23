@@ -225,28 +225,345 @@ button, .btn-gradiente, .btn-secundario, .btn-icono-sm, .btn-rotar, .btn-bajar,
     from { opacity: 0; }
     to { opacity: 1; }
 }
-/* Perfil, recompensas y actualización: movimiento breve y opcional. */
-.player-badge { width:100%; color:#67e8f9; font-size: .85rem; }
-.player-badge progress { display:block; width:100%; height:8px; margin-top:8px; accent-color:#00e5ff; }
-.theme-option { display:block; width:100%; padding:12px; margin:6px 0; border:1px solid #ffffff30; border-radius:12px; background:#141726; color:#f8fafc; text-align:left; transition:transform 160ms cubic-bezier(.23,1,.32,1); }
-.theme-option:active, #btnActualizar:active { transform:scale(.97); }
-.theme-option:disabled { opacity:.5; }
-.theme-option:focus-visible, .profile-dialog button:focus-visible { outline:2px solid #00e5ff; outline-offset:3px; }
-.profile-dialog { max-width: min(520px, 92vw); width:100%; max-height:80dvh; overflow:auto; border:1px solid #00e5ff55; border-radius:20px; padding:24px; background:#111321; color:#f8fafc; }
-.profile-dialog::backdrop { background:#000b; }
-.profile-dialog { touch-action:pan-y !important; overscroll-behavior:contain; }
-.profile-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; }
-.profile-heading button { padding:10px; }
-#perfilContenido h3 { margin:24px 0 12px; color:#67e8f9; font-weight:700; }
-#perfilContenido p { margin:8px 0; }
+/* ========================================================
+   MENÚ PRINCIPAL, PERFIL, XP, LOGROS, MISIONES Y TEMAS
+   ======================================================== */
+.menu-backdrop {
+    background-image:
+        radial-gradient(circle at 50% 0%, rgba(213, 0, 249, 0.14), transparent 48%),
+        radial-gradient(circle at 50% 100%, rgba(0, 229, 255, 0.12), transparent 52%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+.menu-card {
+    background: linear-gradient(180deg, rgba(20, 24, 42, 0.92) 0%, rgba(12, 15, 28, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px);
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(0, 229, 255, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.player-card {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.045) 0%, rgba(0, 229, 255, 0.04) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    touch-action: manipulation;
+}
+
+.player-card:hover {
+    border-color: rgba(0, 229, 255, 0.4);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(0, 229, 255, 0.08) 100%);
+    box-shadow: 0 8px 24px rgba(0, 229, 255, 0.12);
+}
+
+.player-card:active {
+    transform: scale(0.98);
+}
+
+/* Barra XP custom (sin barra verde nativa del navegador) */
+.xp-progress {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 7px;
+    border: none;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.xp-progress::-webkit-progress-bar {
+    background: rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
+}
+
+.xp-progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #d500f9 0%, #00e5ff 100%);
+    border-radius: 999px;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.55);
+    transition: width 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.xp-progress::-moz-progress-bar {
+    background: linear-gradient(90deg, #d500f9 0%, #00e5ff 100%);
+    border-radius: 999px;
+}
+
+.btn-score-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    touch-action: manipulation;
+}
+
+.btn-score-secondary:hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(0, 229, 255, 0.4);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.btn-score-secondary:active {
+    transform: scale(0.97);
+}
+
+.btn-install-pill {
+    background: rgba(0, 229, 255, 0.07);
+    border: 1px solid rgba(0, 229, 255, 0.22);
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease;
+    touch-action: manipulation;
+}
+
+.btn-install-pill:hover {
+    background: rgba(0, 229, 255, 0.14);
+    border-color: rgba(0, 229, 255, 0.45);
+}
+
+.btn-install-pill:active {
+    transform: scale(0.97);
+}
+
+.btn-apk-pill {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease;
+    touch-action: manipulation;
+}
+
+.btn-apk-pill:hover {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.5);
+}
+
+.btn-apk-pill:active {
+    transform: scale(0.97);
+}
+
+/* Modal de Perfil Arcade */
+.profile-dialog {
+    margin: auto;
+    max-width: min(520px, 92vw);
+    width: 100%;
+    max-height: 84dvh;
+    overflow: auto;
+    border: 1px solid rgba(0, 229, 255, 0.28);
+    border-radius: 24px;
+    padding: 22px;
+    background: linear-gradient(180deg, #15192d 0%, #0d101e 100%);
+    color: #f8fafc;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    touch-action: pan-y !important;
+    overscroll-behavior: contain;
+}
+
+.profile-dialog::backdrop {
+    background: rgba(4, 6, 14, 0.8);
+    backdrop-filter: blur(6px);
+}
+
+.profile-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.profile-close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, color 150ms ease;
+}
+
+.profile-close-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.profile-close-btn:active {
+    transform: scale(0.94);
+}
+
+.profile-section-title {
+    margin: 20px 0 10px;
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #67e8f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.mission-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mission-card {
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mission-card.done {
+    border-color: rgba(52, 211, 153, 0.35);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.mission-bar-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.mission-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #00e5ff, #34d399);
+}
+
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.theme-option {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #f8fafc;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, background-color 160ms ease;
+}
+
+.theme-option:hover:not(:disabled) {
+    border-color: rgba(0, 229, 255, 0.45);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-option.active {
+    border-color: #00e5ff;
+    background: rgba(0, 229, 255, 0.12);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.18);
+}
+
+.theme-option:active:not(:disabled), #btnActualizar:active {
+    transform: scale(0.97);
+}
+
+.theme-option:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+}
+
+.theme-swatches {
+    display: flex;
+    gap: 5px;
+}
+
+.theme-swatch-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.achievement-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+@media (max-width: 440px) {
+    .achievement-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.achievement-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+
+.achievement-item.unlocked {
+    background: rgba(0, 229, 255, 0.08);
+    border-color: rgba(0, 229, 255, 0.3);
+    color: #f8fafc;
+}
+
+.achievement-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    color: #64748b;
+}
+
+.achievement-item.unlocked .achievement-dot {
+    background: rgba(0, 229, 255, 0.2);
+    color: #22d3ee;
+}
+
+.theme-option:focus-visible, .player-card:focus-visible, .profile-dialog button:focus-visible {
+    outline: 2px solid #00e5ff;
+    outline-offset: 2px;
+}
+
 #notificaciones { position:fixed; z-index:120; bottom:max(20px, env(safe-area-inset-bottom)); left:50%; width:min(90vw,420px); transform:translateX(-50%); pointer-events:none; }
-.achievement-toast { border:1px solid #00e5ff77; border-radius:14px; background:#141726; color:#fff; padding:16px; opacity:0; transform:translateY(12px); transition:opacity 250ms ease, transform 250ms ease; box-shadow:0 8px 24px #0008; }
-.achievement-toast.visible { opacity:1; transform:translateY(0); }
+.achievement-toast { border:1px solid rgba(0, 229, 255, 0.45); border-radius:14px; background:rgba(17, 21, 38, 0.96); backdrop-filter:blur(12px); color:#fff; padding:14px 16px; opacity:0; transform:translateY(12px) scale(0.98); transition:opacity 220ms cubic-bezier(0.23,1,0.32,1), transform 220ms cubic-bezier(0.23,1,0.32,1); box-shadow:0 12px 30px rgba(0,0,0,0.55); }
+.achievement-toast.visible { opacity:1; transform:translateY(0) scale(1); }
 .board-feedback { position:absolute; inset:35% 0 auto; z-index:5; white-space:pre-line; text-align:center; font-weight:900; color:#fff; text-shadow:0 2px 12px #00e5ff; pointer-events:none; opacity:0; transform:translateY(8px); transition:opacity 200ms ease-out, transform 200ms ease-out; }
 .board-feedback.visible { opacity:1; transform:translateY(0); }
 .board-feedback.salida { opacity:0; transform:translateY(-16px); }
-#updateBanner { position:fixed; z-index:130; top:max(16px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(90vw,440px); padding:14px; border:1px solid #00e5ff80; border-radius:14px; background:#141726; color:#fff; box-shadow:0 8px 30px #0008; }
+#updateBanner { position:fixed; z-index:130; top:max(16px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(90vw,440px); padding:14px 16px; border:1px solid rgba(0,229,255,0.45); border-radius:16px; background:rgba(17,21,38,0.96); backdrop-filter:blur(12px); color:#fff; box-shadow:0 12px 32px rgba(0,0,0,0.55); }
 #updateBanner:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-#btnActualizar { background:#00e5ff; color:#071015; font-weight:700; padding:10px; border-radius:8px; transition:transform 160ms ease-out; }
+#btnActualizar { background:linear-gradient(135deg, #00e5ff, #38bdf8); color:#06121a; font-family:var(--font-heading); font-size:0.72rem; font-weight:700; padding:9px 14px; border-radius:10px; transition:transform 150ms cubic-bezier(0.23,1,0.32,1); }
 #pantallaMenu { overflow:auto; }
-@media (prefers-reduced-motion:reduce) { .achievement-toast,.board-feedback,.theme-option,#btnActualizar { transition:none; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .achievement-toast,.board-feedback,.theme-option,.player-card,.btn-score-secondary,.btn-install-pill,.btn-apk-pill,#btnActualizar { transition:none; transform:none; } }

@@ -20,7 +20,7 @@ function worker() {
     const sandbox = {
         URL, Response,
         self: { location: { origin: 'https://tetris.test' }, addEventListener: (name, fn) => listeners.set(name, fn), skipWaiting: () => skips++, clients: { claim: async () => claims++ } },
-        caches: { open: async () => cache, keys: async () => ['tetrisjacp-v11', 'tetrisjacp-v12', 'another-app'], delete: async key => deleted.push(key) },
+        caches: { open: async () => cache, keys: async () => ['tetrisjacp-v12', 'tetrisjacp-v13', 'another-app'], delete: async key => deleted.push(key) },
         fetch: async (request, options) => {
             requests.push({ request, options });
             if (offline) throw new Error('offline');
@@ -51,7 +51,7 @@ test('precache incluye todos los módulos locales y espera aceptación', async (
     sw.listeners.get('message')({ data: { type: 'SKIP_WAITING' } });
     assert.equal(sw.counts().skips, 1);
     await sw.lifecycle('activate');
-    assert.deepEqual(sw.deleted, ['tetrisjacp-v11']);
+    assert.deepEqual(sw.deleted, ['tetrisjacp-v12']);
     assert.equal(sw.counts().claims, 1);
 });
 test('version.json siempre usa red sin almacenar una copia obsoleta', async () => {
