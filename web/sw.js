@@ -1,5 +1,5 @@
 // Edición 1.2.0: activación explícita y conservación del perfil local.
-const CACHE_NAME = 'tetrisjacp-v11';
+const CACHE_NAME = 'tetrisjacp-v12';
 const ASSETS_TO_CACHE = [
     './', './manifest.json', './css/style.css', './js/app.js', './js/updates.js',
     './js/audio/SoundEffects.js', './js/models/Square.js', './js/models/Pieza.js',
