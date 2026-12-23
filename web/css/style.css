@@ -225,3 +225,28 @@ button, .btn-gradiente, .btn-secundario, .btn-icono-sm, .btn-rotar, .btn-bajar,
     from { opacity: 0; }
     to { opacity: 1; }
 }
+/* Perfil, recompensas y actualización: movimiento breve y opcional. */
+.player-badge { width:100%; color:#67e8f9; font-size: .85rem; }
+.player-badge progress { display:block; width:100%; height:8px; margin-top:8px; accent-color:#00e5ff; }
+.theme-option { display:block; width:100%; padding:12px; margin:6px 0; border:1px solid #ffffff30; border-radius:12px; background:#141726; color:#f8fafc; text-align:left; transition:transform 160ms cubic-bezier(.23,1,.32,1); }
+.theme-option:active, #btnActualizar:active { transform:scale(.97); }
+.theme-option:disabled { opacity:.5; }
+.theme-option:focus-visible, .profile-dialog button:focus-visible { outline:2px solid #00e5ff; outline-offset:3px; }
+.profile-dialog { max-width: min(520px, 92vw); width:100%; max-height:80dvh; overflow:auto; border:1px solid #00e5ff55; border-radius:20px; padding:24px; background:#111321; color:#f8fafc; }
+.profile-dialog::backdrop { background:#000b; }
+.profile-dialog { touch-action:pan-y !important; overscroll-behavior:contain; }
+.profile-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.profile-heading button { padding:10px; }
+#perfilContenido h3 { margin:24px 0 12px; color:#67e8f9; font-weight:700; }
+#perfilContenido p { margin:8px 0; }
+#notificaciones { position:fixed; z-index:120; bottom:max(20px, env(safe-area-inset-bottom)); left:50%; width:min(90vw,420px); transform:translateX(-50%); pointer-events:none; }
+.achievement-toast { border:1px solid #00e5ff77; border-radius:14px; background:#141726; color:#fff; padding:16px; opacity:0; transform:translateY(12px); transition:opacity 250ms ease, transform 250ms ease; box-shadow:0 8px 24px #0008; }
+.achievement-toast.visible { opacity:1; transform:translateY(0); }
+.board-feedback { position:absolute; inset:35% 0 auto; z-index:5; white-space:pre-line; text-align:center; font-weight:900; color:#fff; text-shadow:0 2px 12px #00e5ff; pointer-events:none; opacity:0; transform:translateY(8px); transition:opacity 200ms ease-out, transform 200ms ease-out; }
+.board-feedback.visible { opacity:1; transform:translateY(0); }
+.board-feedback.salida { opacity:0; transform:translateY(-16px); }
+#updateBanner { position:fixed; z-index:130; top:max(16px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(90vw,440px); padding:14px; border:1px solid #00e5ff80; border-radius:14px; background:#141726; color:#fff; box-shadow:0 8px 30px #0008; }
+#updateBanner:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#btnActualizar { background:#00e5ff; color:#071015; font-weight:700; padding:10px; border-radius:8px; transition:transform 160ms ease-out; }
+#pantallaMenu { overflow:auto; }
+@media (prefers-reduced-motion:reduce) { .achievement-toast,.board-feedback,.theme-option,#btnActualizar { transition:none; transform:none; } }

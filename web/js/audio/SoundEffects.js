@@ -158,6 +158,14 @@ class SoundEngine {
             }, index * 120);
         });
     }
+
+    playCombo(combo) {
+        this._initContext();
+        if (!this.habilitado || !this.ctx) return;
+        this._tone(440 * 2 ** (Math.min(combo, 12) / 12), 'sine', 0.12, 0.15);
+    }
+
+    playAchievement() { this.playLevelUp(); }
 }
 
 export const SoundEffects = new SoundEngine();

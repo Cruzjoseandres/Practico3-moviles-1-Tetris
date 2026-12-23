@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.MotionEvent
 import android.widget.EditText
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -17,15 +18,24 @@ import com.example.practicaanimacion.models.EventoJuego
 import com.example.practicaanimacion.viewmodels.TetrisViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.practicaanimacion.repositories.PlayerProfileRepository
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val viewModel: TetrisViewModel by viewModels()
+    private val rewardQueue = Channel<String>(Channel.UNLIMITED)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        val theme = PlayerProfileRepository(this).theme
+        binding.tableroTetris.theme = theme
+        binding.vistaSiguientePieza.theme = theme
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -37,6 +47,13 @@ class MainActivity : AppCompatActivity() {
         setupObservers()
 
         viewModel.iniciarJuego()
+        lifecycleScope.launch {
+            for (message in rewardQueue) {
+                // El toast del sistema aparece también encima del diálogo de fin.
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                delay(3500)
+            }
+        }
     }
 
     private fun setupObservers() {
@@ -44,6 +61,7 @@ class MainActivity : AppCompatActivity() {
         viewModel.estadoJuego.observe(this) { estado ->
             binding.tableroTetris.actualizarEstado(estado)
             binding.vistaSiguientePieza.actualizarPieza(estado.siguientePieza)
+            binding.txtlevel.text = "Nivel: ${estado.nivel}\nLíneas: ${estado.lineasTotales}\n${estado.lineasTotales % 10}/10"
         }
 
 
@@ -53,16 +71,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         viewModel.nivel.observe(this) { nivel ->
-            binding.txtlevel.text = "Nivel: $nivel"
+            binding.txtlevel.contentDescription = "Nivel $nivel"
 
         }
 
 
         lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.eventos.collect { evento ->
                 when (evento) {
                     is EventoJuego.FinJuego -> mostrarDialogoFinJuego(evento.puntajeFinal)
+                    is EventoJuego.Feedback -> binding.tableroTetris.mostrarFeedback(evento.textos)
+                    is EventoJuego.Recompensa -> rewardQueue.trySend(evento.texto)
                 }
+            }
             }
         }
     }
@@ -102,6 +124,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle("Salir")
             .setMessage("¿Estás seguro de que quieres salir del juego?")
             .setPositiveButton("Sí") { _, _ ->
+                viewModel.detenerJuego()
                 super.onBackPressed()
             }
             .setNegativeButton("No", null)
@@ -123,15 +146,17 @@ class MainActivity : AppCompatActivity() {
                 viewModel.guardarPuntaje(this, nombre)
                 val intent = PuntajeList.newIntent(this)
                 startActivity(intent)
+                finish()
             }
             .setNegativeButton("Cancelar", null)
             .setCancelable(false)
             .show()
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        viewModel.detenerJuego()
+    override fun onPause() {
+        super.onPause()
+        viewModel.pausarEnSegundoPlano()
+        binding.btnPausa.setImageResource(android.R.drawable.ic_media_play)
     }
 
 

@@ -1,5 +1,6 @@
 import { FabricarPiezas } from './FabricarPiezas.js';
 import { Square } from './Square.js';
+import { fallSpeed, LockDelay } from './GameRules.js';
 
 /**
  * Tablero principal del juego de Tetris
@@ -17,6 +18,14 @@ export class TableroJuego {
         this.nivel = 1;
         this.velocidadCaida = 1000; // Milisegundos
         this.juegoActivo = true;
+        this.lineasTotales = 0;
+        this.combo = 0;
+        this.mejorCombo = 0;
+        this.tetrises = 0;
+        this.backToBack = false;
+        this.ultimoTetris = false;
+        this.lock = new LockDelay();
+        this.gravityElapsed = 0;
     }
 
     addObserver(fn) {
@@ -30,6 +39,8 @@ export class TableroJuego {
     }
 
     generarNuevaPieza() {
+        this.lock.reset();
+        this.gravityElapsed = 0;
         this.piezaActual = this.siguientePieza || FabricarPiezas.crearPiezaAleatoria(this);
         this.siguientePieza = FabricarPiezas.crearPiezaAleatoria(this);
 
@@ -41,7 +52,9 @@ export class TableroJuego {
 
     moverPiezaIzquierda() {
         if (this.piezaActual && this.puedeMoverPieza(this.piezaActual, -1, 0)) {
+            const grounded = this.enSuelo();
             this.piezaActual.moverIzquierda();
+            this.lock.move(grounded, this.enSuelo());
             this.notifyObservers({ tipo: 'movimiento' });
             return true;
         }
@@ -50,7 +63,9 @@ export class TableroJuego {
 
     moverPiezaDerecha() {
         if (this.piezaActual && this.puedeMoverPieza(this.piezaActual, 1, 0)) {
+            const grounded = this.enSuelo();
             this.piezaActual.moverDerecha();
+            this.lock.move(grounded, this.enSuelo());
             this.notifyObservers({ tipo: 'movimiento' });
             return true;
         }
@@ -60,10 +75,11 @@ export class TableroJuego {
     moverPiezaAbajo() {
         if (this.piezaActual && this.puedeMoverPieza(this.piezaActual, 0, 1)) {
             this.piezaActual.moverAbajo();
+            if (this.enSuelo()) this.lock.contact();
             this.notifyObservers({ tipo: 'movimiento_abajo' });
             return true;
         } else if (this.piezaActual) {
-            const lineasEliminadas = this.fijarPieza();
+            this.lock.contact();
             return false;
         }
         return false;
@@ -71,7 +87,11 @@ export class TableroJuego {
 
     rotarPieza() {
         if (this.piezaActual) {
+            const grounded = this.enSuelo();
+            const before = this.piezaActual.obtenerCuadrados().map(sq => `${sq.x},${sq.y}`).join(';');
             const exito = this.piezaActual.rotar();
+            const after = this.piezaActual.obtenerCuadrados().map(sq => `${sq.x},${sq.y}`).join(';');
+            if (exito && before !== after) this.lock.move(grounded, this.enSuelo());
             this.notifyObservers({ tipo: 'rotacion', exito });
             return exito;
         }
@@ -157,18 +177,29 @@ export class TableroJuego {
     }
 
     actualizarPuntuacion(lineasEliminadas) {
-        if (lineasEliminadas === 0) return;
+        this.backToBack = false;
+        if (lineasEliminadas === 0) {
+            this.combo = 0;
+            return;
+        }
+        this.combo++;
+        this.mejorCombo = Math.max(this.mejorCombo, this.combo);
+        this.backToBack = lineasEliminadas === 4 && this.ultimoTetris;
+        this.ultimoTetris = lineasEliminadas === 4;
+        if (lineasEliminadas === 4) this.tetrises++;
 
-        // Fórmula idéntica a Kotlin: (100 * 2^(n-1)) * (nivel * 2)
-        const incremento = (100 * Math.pow(2, lineasEliminadas - 1)) * (this.nivel * 2);
+        // Base compartida con Android, más bonificaciones por rachas.
+        const base = (100 * Math.pow(2, lineasEliminadas - 1)) * (this.nivel * 2);
+        const incremento = base + (this.combo - 1) * 50 * this.nivel + (this.backToBack ? base / 2 : 0);
         this.puntaje += Math.floor(incremento);
 
         const nivelPrevio = this.nivel;
-        this.nivel = Math.floor(this.puntaje / 5000) + 1;
+        this.lineasTotales += lineasEliminadas;
+        this.nivel = Math.floor(this.lineasTotales / 10) + 1;
         const subioNivel = this.nivel > nivelPrevio;
 
-        // Velocidad: maxOf(1000L - (nivel - 1) * 200L, 100L)
-        this.velocidadCaida = Math.max(1000 - (this.nivel - 1) * 200, 100);
+        // La curva usa líneas, sin saltos causados por las bonificaciones.
+        this.velocidadCaida = fallSpeed(this.nivel);
 
         this.notifyObservers({
             tipo: 'puntuacion_actualizada',
@@ -208,6 +239,7 @@ export class TableroJuego {
 
     establecerNivel(nuevoNivel) {
         this.nivel = nuevoNivel;
+        this.velocidadCaida = fallSpeed(nuevoNivel);
     }
 
     reiniciar() {
@@ -218,6 +250,15 @@ export class TableroJuego {
         }
         this.puntaje = 0;
         this.nivel = 1;
+        this.lineasTotales = 0;
+        this.combo = 0;
+        this.mejorCombo = 0;
+        this.tetrises = 0;
+        this.backToBack = false;
+        this.ultimoTetris = false;
+        this.lock.reset();
+        this.gravityElapsed = 0;
+        FabricarPiezas.reiniciarBolsa(this);
         this.velocidadCaida = 1000;
         this.juegoActivo = true;
         this.piezaActual = null;
@@ -235,5 +276,26 @@ export class TableroJuego {
         }
 
         return pieza.obtenerCuadrados().map(sq => new Square(sq.x, sq.y + dy, sq.color));
+    }
+
+    enSuelo() { return !!this.piezaActual && !this.puedeMoverPieza(this.piezaActual, 0, 1); }
+
+    avanzar(ms) {
+        if (!this.piezaActual || !this.juegoActivo) return;
+        // El tiempo es activo: pausar o esconder la página no consume la gracia.
+        if (this.lock.advance(ms, this.enSuelo())) {
+            this.fijarPieza();
+            return;
+        }
+        this.gravityElapsed += ms;
+        if (this.gravityElapsed >= this.velocidadCaida) {
+            this.gravityElapsed %= this.velocidadCaida;
+            this.moverPiezaAbajo();
+        }
+    }
+
+    hardDrop() {
+        while (this.piezaActual && this.puedeMoverPieza(this.piezaActual, 0, 1)) this.piezaActual.moverAbajo();
+        this.fijarPieza();
     }
 }

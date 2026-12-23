@@ -13,17 +13,36 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
     private var nivel = 1
     private var velocidadCaida = 1000L
     private var juegoActivo = true
+    var lineasTotales = 0
+        private set
+    var combo = 0
+        private set
+    var mejorCombo = 0
+        private set
+    var tetrises = 0
+        private set
+    var backToBack = false
+        private set
+    private var ultimoTetris = false
+    private val lock = LockDelay()
+    private var gravityElapsed = 0L
+    var onPieceLocked: ((Int, List<String>) -> Unit)? = null
 
 
     fun generarNuevaPieza(): Boolean {
+        lock.reset()
+        gravityElapsed = 0L
         piezaActual = siguientePieza ?: FabricarPiezas.crearPiezaAleatoria(this)
         siguientePieza = FabricarPiezas.crearPiezaAleatoria(this)
-        return !verificarColision(piezaActual!!, 0, 0)
+        notifyObservers()
+        return piezaActual?.let { !verificarColision(it, 0, 0) } ?: false
     }
 
     fun moverPiezaIzquierda(): Boolean {
         if (piezaActual != null && puedeMoverPieza(piezaActual!!, -1, 0)) {
+            val grounded = enSuelo()
             piezaActual?.moverIzquierda()
+            lock.move(grounded, enSuelo())
             notifyObservers()
             return true
         }
@@ -32,7 +51,9 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
 
     fun moverPiezaDerecha(): Boolean {
         if (piezaActual != null && puedeMoverPieza(piezaActual!!, 1, 0)) {
+            val grounded = enSuelo()
             piezaActual?.moverDerecha()
+            lock.move(grounded, enSuelo())
             notifyObservers()
             return true
         }
@@ -42,19 +63,25 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
     fun moverPiezaAbajo(): Boolean {
         if (piezaActual != null && puedeMoverPieza(piezaActual!!, 0, 1)) {
             piezaActual?.moverAbajo()
+            if (enSuelo()) lock.contact()
             notifyObservers()
             return true
         } else if (piezaActual != null) {
-            fijarPieza()
+            lock.contact()
             return false
         }
         return false
     }
 
     fun rotarPieza(): Boolean {
-        piezaActual?.rotar()
+        val pieza = piezaActual ?: return false
+        val before = pieza.obtenerCuadrados().map { it.x to it.y }
+        val grounded = enSuelo()
+        pieza.rotar()
+        val success = before != pieza.obtenerCuadrados().map { it.x to it.y }
+        if (success) lock.move(grounded, enSuelo())
         notifyObservers()
-        return true
+        return success
     }
 
     fun puedeMoverPieza(pieza: Pieza, dx: Int, dy: Int): Boolean {
@@ -108,7 +135,19 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
                }
            }
            val lineasEliminadas = eliminarLineasCompletas()
+           val previousLevel = nivel
            actualizarPuntuacion(lineasEliminadas)
+           val feedback = buildList {
+               when (lineasEliminadas) {
+                   2 -> add("¡DOBLE!")
+                   3 -> add("¡TRIPLE!")
+                   4 -> add("¡TETRIS!")
+               }
+               if (combo >= 2) add("¡COMBO x$combo!")
+               if (backToBack) add("¡TETRIS CONSECUTIVOS!")
+               if (nivel > previousLevel) add("¡SUBES DE NIVEL!")
+           }
+           onPieceLocked?.invoke(lineasEliminadas, feedback)
        }
        piezaActual = null
        notifyObservers()
@@ -151,13 +190,21 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
 
 
     private fun actualizarPuntuacion(lineasEliminadas: Int) {
-        if (lineasEliminadas == 0) return
+        backToBack = false
+        if (lineasEliminadas == 0) { combo = 0; return }
+        combo++
+        mejorCombo = maxOf(mejorCombo, combo)
+        backToBack = lineasEliminadas == 4 && ultimoTetris
+        ultimoTetris = lineasEliminadas == 4
+        if (lineasEliminadas == 4) tetrises++
 
-        puntaje += (100 * 2.0.pow(lineasEliminadas - 1).toInt()) * (nivel*2)
+        val base = (100 * 2.0.pow(lineasEliminadas - 1).toInt()) * (nivel * 2)
+        puntaje += base + (combo - 1) * 50 * nivel + if (backToBack) base / 2 else 0
 
-        nivel = (puntaje / 5000) + 1
+        lineasTotales += lineasEliminadas
+        nivel = lineasTotales / 10 + 1
 
-        velocidadCaida = maxOf(1000L - (nivel - 1) * 200L, 100L)
+        velocidadCaida = GameRules.fallSpeed(nivel)
 
         notifyObservers()
     }
@@ -191,6 +238,7 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
 
     fun establecerNivel(nivel: Int) {
         this.nivel = nivel
+        velocidadCaida = GameRules.fallSpeed(nivel)
     }
 
     fun reiniciar() {
@@ -201,6 +249,15 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
         }
         puntaje = 0
         nivel = 1
+        lineasTotales = 0
+        combo = 0
+        mejorCombo = 0
+        tetrises = 0
+        backToBack = false
+        ultimoTetris = false
+        lock.reset()
+        gravityElapsed = 0L
+        FabricarPiezas.reiniciarBolsa(this)
         velocidadCaida = 1000L
         juegoActivo = true
         piezaActual = null
@@ -221,5 +278,23 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
                 square.color
             )
         }
+    }
+
+    private fun enSuelo(): Boolean = piezaActual?.let { !puedeMoverPieza(it, 0, 1) } ?: false
+
+    fun avanzar(ms: Long) {
+        if (piezaActual == null || !juegoActivo) return
+        if (lock.advance(ms, enSuelo())) { fijarPieza(); return }
+        gravityElapsed += ms
+        if (gravityElapsed >= velocidadCaida) {
+            gravityElapsed %= velocidadCaida
+            moverPiezaAbajo()
+        }
+    }
+
+    fun hardDrop() {
+        val piece = piezaActual ?: return
+        while (puedeMoverPieza(piece, 0, 1)) piece.moverAbajo()
+        fijarPieza()
     }
 }

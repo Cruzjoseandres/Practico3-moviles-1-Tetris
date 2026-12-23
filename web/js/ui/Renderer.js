@@ -1,3 +1,5 @@
+import { THEMES } from '../storage/PlayerProfile.js';
+
 /**
  * Renderizador de Canvas para el tablero principal y la siguiente pieza
  * Replica y mejora el dibujado de TableroTetris.kt y SiguientePiezaView.kt
@@ -17,7 +19,10 @@ export class Renderer {
         this.altoTablero = 20;
 
         this.ajustarResolucion();
-        window.addEventListener('resize', () => this.ajustarResolucion());
+        window.addEventListener('resize', () => {
+            this.ajustarResolucion();
+            if (this.lastBoard) this.renderizar(this.lastBoard);
+        });
     }
 
     ajustarResolucion() {
@@ -63,7 +68,29 @@ export class Renderer {
         }
     }
 
+    setTheme(index) { this.theme = THEMES[index] || THEMES[0]; }
+
+    themeColor(color) {
+        const colors = this.theme?.colors || THEMES[0].colors;
+        const hash = [...color].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+        return colors[hash % colors.length];
+    }
+
+    mostrarFeedback(messages) {
+        if (!messages.length) return;
+        this.feedbackElement?.remove();
+        const el = document.createElement('div');
+        this.feedbackElement = el;
+        el.className = 'board-feedback';
+        el.textContent = messages.join('\n');
+        this.canvasTablero.parentElement.append(el);
+        requestAnimationFrame(() => el.classList.add('visible'));
+        setTimeout(() => el.classList.add('salida'), 1100);
+        setTimeout(() => el.remove(), 1400);
+    }
+
     renderizar(tableroJuego) {
+        this.lastBoard = tableroJuego;
         if (!this.anchoPx || !this.altoPx) {
             this.ajustarResolucion();
         }
@@ -97,7 +124,7 @@ export class Renderer {
         ctx.translate(offsetX, offsetY);
 
         // 1. Dibujar fondo de cuadrícula
-        ctx.fillStyle = '#0f111a';
+        ctx.fillStyle = this.theme?.background || THEMES[0].background;
         ctx.fillRect(0, 0, this.anchoTablero * cellSize, this.altoTablero * cellSize);
 
         // Cuadrícula sutil
@@ -216,6 +243,7 @@ export class Renderer {
     }
 
     dibujarBloque(ctx, x, y, size, color) {
+        color = this.themeColor(color);
         const padding = 1;
         const bx = x + padding;
         const by = y + padding;
@@ -256,6 +284,7 @@ export class Renderer {
     }
 
     dibujarBloqueFantasma(ctx, x, y, size, color) {
+        color = this.themeColor(color);
         const padding = 1;
         const bx = x + padding;
         const by = y + padding;
@@ -273,6 +302,9 @@ export class Renderer {
     }
 
     _convertirColorConOpacidad(color, alpha) {
+        if (/^#[0-9a-f]{6}$/i.test(color)) {
+            return `rgba(${parseInt(color.slice(1, 3), 16)}, ${parseInt(color.slice(3, 5), 16)}, ${parseInt(color.slice(5, 7), 16)}, ${alpha})`;
+        }
         if (color.startsWith('rgb(')) {
             return color.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
         }

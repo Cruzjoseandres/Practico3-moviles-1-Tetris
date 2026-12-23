@@ -11,9 +11,11 @@ import com.example.practicaanimacion.Piezas.PiezaZ
 
 
 object FabricarPiezas {
+    private val bags = java.util.WeakHashMap<TableroJuego, SevenBag>()
+    fun reiniciarBolsa(tablero: TableroJuego) { bags.remove(tablero) }
 
     fun crearPiezaAleatoria(tableroJuego: TableroJuego): Pieza {
-        val pieza = when ((0..6).random()) {
+        val pieza = when (bags.getOrPut(tableroJuego) { SevenBag() }.next()) {
             0 -> PiezaI(tableroJuego)
             1 -> PiezaJ(tableroJuego)
             2 -> PiezaL(tableroJuego)

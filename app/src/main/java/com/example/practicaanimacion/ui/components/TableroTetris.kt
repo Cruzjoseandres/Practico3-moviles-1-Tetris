@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
+import android.os.SystemClock
+import android.animation.ValueAnimator
 import com.example.practicaanimacion.models.EstadoJuego
 import com.example.practicaanimacion.models.Square
 
@@ -15,6 +17,21 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
     private val anchoTablero = 10
     private val altoTablero = 20
     private val tamanioCelda = 100f
+    var theme = 0
+    private var feedback: List<String> = emptyList()
+    private var feedbackStart = 0L
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+    }
+
+    fun mostrarFeedback(messages: List<String>) {
+        feedback = messages
+        feedbackStart = SystemClock.elapsedRealtime()
+        invalidate()
+        announceForAccessibility(messages.joinToString(". "))
+    }
 
     private val pincel = Paint().apply {
         isAntiAlias = true
@@ -48,6 +65,7 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        canvas.drawColor(GameTheme.background(theme))
 
         val scaleX = width.toFloat() / (anchoTablero * tamanioCelda)
         val scaleY = height.toFloat() / (altoTablero * tamanioCelda)
@@ -68,30 +86,49 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
 
             estado.sombraPieza?.forEach { square ->
                 // Guardar el color original para configurarlo semitransparente
-                pincelFantasma.color = Color.argb(80, Color.red(square.color), Color.green(square.color), Color.blue(square.color))
+                val themedColor = GameTheme.color(square.color, theme)
+                pincelFantasma.color = Color.argb(80, Color.red(themedColor), Color.green(themedColor), Color.blue(themedColor))
                 // Dibujar el interior
                 pincelFantasma.style = Paint.Style.FILL
                 canvas.drawRect(square.x, square.y, square.x + Square.ANCHO_CUADRADO, square.y + Square.ALTO_CUADRADO, pincelFantasma)
                 // Dibujar el borde
                 pincelFantasma.style = Paint.Style.STROKE
-                pincelFantasma.color = Color.argb(180, Color.red(square.color), Color.green(square.color), Color.blue(square.color))
+                pincelFantasma.color = Color.argb(180, Color.red(themedColor), Color.green(themedColor), Color.blue(themedColor))
                 canvas.drawRect(square.x, square.y, square.x + Square.ANCHO_CUADRADO, square.y + Square.ALTO_CUADRADO, pincelFantasma)
             }
 
             estado.piezaActual?.let { pieza ->
-                pieza.dibujar(canvas, pincel)
+                pieza.obtenerCuadrados().forEach { drawThemed(canvas, it) }
             }
         }
         
         canvas.restore()
+        if (feedback.isNotEmpty()) {
+            val elapsed = SystemClock.elapsedRealtime() - feedbackStart
+            if (elapsed < 1400) {
+                val reduceMotion = android.os.Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()
+                textPaint.textSize = 20 * resources.displayMetrics.scaledDensity
+                textPaint.alpha = if (reduceMotion) 255 else (255 * (1f - (elapsed - 1000).coerceAtLeast(0) / 400f)).toInt().coerceIn(0, 255)
+                val offset = if (reduceMotion) 0f else elapsed / 1400f * 30 * resources.displayMetrics.density
+                feedback.forEachIndexed { index, text ->
+                    canvas.drawText(text, width / 2f, height * .4f + index * textPaint.textSize * 1.25f - offset, textPaint)
+                }
+                postInvalidateOnAnimation()
+            } else feedback = emptyList()
+        }
     }
 
     private fun dibujarTablero(canvas: Canvas, tableroActual: Array<Array<Square?>>) {
         for (y in tableroActual.indices) {
             for (x in tableroActual[y].indices) {
-                tableroActual[y][x]?.draw(canvas, pincel)
+                tableroActual[y][x]?.let { drawThemed(canvas, it) }
             }
         }
+    }
+
+    private fun drawThemed(canvas: Canvas, square: Square) {
+        // Copia de dibujo: no cambia los colores del modelo ni de las piezas guardadas.
+        Square(square.x, square.y, GameTheme.color(square.color, theme)).draw(canvas, pincel)
     }
 
     private fun dibujarCuadricula(canvas: Canvas) {

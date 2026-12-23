@@ -10,6 +10,7 @@ import com.example.practicaanimacion.models.Pieza
 import com.example.practicaanimacion.models.Square
 
 class SiguientePiezaView(context: Context?, attrs: AttributeSet?) : View(context, attrs) {
+    var theme = 0
     private var pieza: Pieza? = null
     private val pincel = Paint().apply {
         isAntiAlias = true
@@ -52,7 +53,9 @@ class SiguientePiezaView(context: Context?, attrs: AttributeSet?) : View(context
             canvas.scale(scale, scale)
             canvas.translate(-minX, -minY)
 
-            p.dibujar(canvas, pincel)
+            p.obtenerCuadrados().forEach { square ->
+                Square(square.x, square.y, GameTheme.color(square.color, theme)).draw(canvas, pincel)
+            }
             canvas.restore()
         }
     }

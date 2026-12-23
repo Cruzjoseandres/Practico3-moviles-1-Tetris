@@ -92,6 +92,7 @@ export class Controller {
 
     initTeclado() {
         window.addEventListener('keydown', (e) => {
+            if (e.target.closest('input, textarea, dialog') || !this.engine.juegoActivo) return;
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
                 e.preventDefault();
             }

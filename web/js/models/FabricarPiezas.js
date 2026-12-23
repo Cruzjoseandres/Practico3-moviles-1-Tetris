@@ -14,13 +14,24 @@ export const COLORES_BRILLANTES = [
 ];
 
 export class FabricarPiezas {
+    static bolsas = new WeakMap();
+    static reiniciarBolsa(tablero) { this.bolsas.delete(tablero); }
     static obtenerColor() {
         const index = Math.floor(Math.random() * COLORES_BRILLANTES.length);
         return COLORES_BRILLANTES[index];
     }
 
     static crearPiezaAleatoria(tableroJuego) {
-        const tipo = Math.floor(Math.random() * 7);
+        let bolsa = this.bolsas.get(tableroJuego);
+        if (!bolsa?.length) {
+            bolsa = [0, 1, 2, 3, 4, 5, 6];
+            for (let i = bolsa.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]];
+            }
+            this.bolsas.set(tableroJuego, bolsa);
+        }
+        const tipo = bolsa.pop();
         let pieza;
 
         switch (tipo) {

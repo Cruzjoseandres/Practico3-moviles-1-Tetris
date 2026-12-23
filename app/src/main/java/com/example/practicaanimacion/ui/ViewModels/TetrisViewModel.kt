@@ -1,189 +1,127 @@
 package com.example.practicaanimacion.viewmodels
 
+import android.app.Application
 import android.content.Context
+import android.os.SystemClock
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.practicaanimacion.db.models.Puntaje
 import com.example.practicaanimacion.models.EstadoJuego
 import com.example.practicaanimacion.models.EventoJuego
 import com.example.practicaanimacion.models.TableroJuego
 import com.example.practicaanimacion.observer.Observer
+import com.example.practicaanimacion.repositories.PlayerProfileRepository
 import com.example.practicaanimacion.repositories.PuntajeRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-
-class TetrisViewModel : ViewModel() {
-
+class TetrisViewModel(application: Application) : AndroidViewModel(application) {
     private val _estadoJuego = MutableLiveData<EstadoJuego>()
     val estadoJuego: LiveData<EstadoJuego> = _estadoJuego
-
-
     private val _puntaje = MutableLiveData(0)
     val puntaje: LiveData<Int> = _puntaje
-
-
-    private val _eventos = MutableSharedFlow<EventoJuego>()
-    val eventos = _eventos.asSharedFlow()
-
-    private val tableroJuego = TableroJuego()
-
-
-    private var juegoActivo = false
-
-
-    private var puntajeFinal = 0
-    private var nivelFinal = 1
-
-
     private val _nivel = MutableLiveData(1)
     val nivel: LiveData<Int> = _nivel
-
+    private val effects = Channel<EventoJuego>(Channel.UNLIMITED)
+    val eventos = effects.receiveAsFlow()
+    private val tableroJuego = TableroJuego()
+    private val profile = PlayerProfileRepository(application)
+    private var loop: Job? = null
+    private var juegoActivo = false
+    private var started = false
+    private var puntajeFinal = 0
+    private var nivelFinal = 1
     var estaPausado = false
-
+        private set
 
     init {
-        inicializarObservadores()
-    }
-
-    private fun inicializarObservadores() {
         tableroJuego.addObserver(object : Observer {
-            override fun update() {
-
-                actualizarPuntaje(tableroJuego.obtenerPuntaje())
-
-
-                _estadoJuego.postValue(
-                    EstadoJuego(
-                        tableroActual = obtenerEstadoTablero(),
-                        piezaActual = tableroJuego.obtenerPiezaActual(),
-                        siguientePieza = tableroJuego.obtenerSiguientePieza(),
-                        sombraPieza = tableroJuego.obtenerSombraPieza(),
-                        nivel = tableroJuego.obtenerNivel(),
-                        activo = juegoActivo
-                    )
-                )
-            }
+            override fun update() = publish()
         })
+        tableroJuego.onPieceLocked = { lines, feedback ->
+            if (feedback.isNotEmpty()) effects.trySend(EventoJuego.Feedback(feedback))
+            profile.recordPiece(tableroJuego, lines).forEach { effects.trySend(EventoJuego.Recompensa(it)) }
+        }
     }
 
-
-    private fun obtenerEstadoTablero(): Array<Array<com.example.practicaanimacion.models.Square?>> {
-        return tableroJuego.obtenerTablero()
+    private fun publish() {
+        _puntaje.value = tableroJuego.obtenerPuntaje()
+        _nivel.value = tableroJuego.obtenerNivel()
+        _estadoJuego.value = EstadoJuego(
+            tableroJuego.obtenerTablero(), tableroJuego.obtenerPiezaActual(),
+            tableroJuego.obtenerSiguientePieza(), tableroJuego.obtenerSombraPieza(),
+            tableroJuego.obtenerNivel(), juegoActivo, tableroJuego.lineasTotales, tableroJuego.combo
+        )
     }
 
     fun iniciarJuego() {
-        viewModelScope.launch {
-            juegoActivo = true
-
-            val inicioExitoso = tableroJuego.generarNuevaPieza()
-            if (!inicioExitoso) {
-                finalizarJuego()
-                return@launch
-            }
-
-            iniciarBucleJuego()
-        }
+        if (started) return
+        started = true
+        startSession()
     }
 
-    fun moverIzquierda() = viewModelScope.launch {
-        if (juegoActivo && !estaPausado) tableroJuego.moverPiezaIzquierda()
-    }
-
-    fun moverDerecha() = viewModelScope.launch {
-        if (juegoActivo && !estaPausado) tableroJuego.moverPiezaDerecha()
-    }
-
-    fun rotar() = viewModelScope.launch {
-        if (juegoActivo && !estaPausado) tableroJuego.rotarPieza()
-    }
-
-    fun bajar() = viewModelScope.launch {
-        if (!juegoActivo || estaPausado) return@launch
-
-        var movido: Boolean
-        do {
-            movido = tableroJuego.moverPiezaAbajo()
-        } while (movido)
-    }
-
-    private suspend fun iniciarBucleJuego() {
-        while (juegoActivo) {
-            if (!estaPausado) {
-                val movido = tableroJuego.moverPiezaAbajo()
-                if (!movido) {
-                    val generacionExitosa = tableroJuego.generarNuevaPieza()
-                    if (!generacionExitosa) {
-                        finalizarJuego()
-                        return
-                    }
+    private fun startSession() {
+        loop?.cancel()
+        estaPausado = false
+        juegoActivo = true
+        tableroJuego.reiniciar()
+        if (!tableroJuego.generarNuevaPieza()) { finalizarJuego(); return }
+        loop = viewModelScope.launch {
+            var previous = SystemClock.elapsedRealtime()
+            while (isActive && juegoActivo) {
+                delay(16)
+                val now = SystemClock.elapsedRealtime()
+                if (!estaPausado) {
+                    tableroJuego.avanzar((now - previous).coerceAtMost(50))
+                    if (tableroJuego.obtenerPiezaActual() == null && !tableroJuego.generarNuevaPieza()) finalizarJuego()
                 }
+                previous = now
             }
-            delay(if (estaPausado) 100L else tableroJuego.obtenerVelocidadCaida())
         }
     }
 
-    private suspend fun finalizarJuego() {
-        juegoActivo = false
+    fun moverIzquierda() { if (juegoActivo && !estaPausado) tableroJuego.moverPiezaIzquierda() }
+    fun moverDerecha() { if (juegoActivo && !estaPausado) tableroJuego.moverPiezaDerecha() }
+    fun rotar() { if (juegoActivo && !estaPausado) tableroJuego.rotarPieza() }
+    fun bajar() {
+        if (!juegoActivo || estaPausado) return
+        tableroJuego.hardDrop()
+        if (!tableroJuego.generarNuevaPieza()) finalizarJuego()
+    }
+
+    private fun finalizarJuego() {
         puntajeFinal = tableroJuego.obtenerPuntaje()
         nivelFinal = tableroJuego.obtenerNivel()
-        tableroJuego.desactivarJuego()
-        _eventos.emit(EventoJuego.FinJuego(puntajeFinal))
-    }
-
-    fun actualizarPuntaje(nuevoPuntaje: Int) {
-        _puntaje.value = nuevoPuntaje
-        val nuevoNivel = (nuevoPuntaje / 5000) + 1
-        _nivel.value = nuevoNivel
-        tableroJuego.establecerNivel(nuevoNivel)
+        detenerJuego()
+        effects.trySend(EventoJuego.FinJuego(puntajeFinal))
     }
 
     fun guardarPuntaje(context: Context, nombre: String) {
         viewModelScope.launch {
-            val puntaje = Puntaje(
-                nombre,
-                puntajeFinal,
-                nivelFinal
-            )
-            PuntajeRepository.insertPuntaje(context, puntaje)
+            PuntajeRepository.insertPuntaje(context.applicationContext, Puntaje(nombre, puntajeFinal, nivelFinal))
         }
     }
 
     fun detenerJuego() {
+        if (juegoActivo) profile.finish(tableroJuego).forEach { effects.trySend(EventoJuego.Recompensa(it)) }
         juegoActivo = false
         tableroJuego.desactivarJuego()
+        loop?.cancel()
     }
 
-    fun pausarJuego() {
-        if (juegoActivo) {
-            estaPausado = !estaPausado
-        }
-    }
-
-    fun reiniciarJuego() {
-        estaPausado = false
-        juegoActivo = true
-        tableroJuego.reiniciar()
-        
-        viewModelScope.launch {
-            val inicioExitoso = tableroJuego.generarNuevaPieza()
-            if (!inicioExitoso) {
-                finalizarJuego()
-                return@launch
-            }
-            // Solo iniciar bucle si no estaba activo
-            // Pero en reiniciarJuego asumimos que la vista puede o no haber terminado.
-            // Para simplificar, reiniciarJuego() siempre debería reactivar todo.
-        }
-    }
+    fun pausarJuego() { if (juegoActivo) estaPausado = !estaPausado }
+    fun pausarEnSegundoPlano() { if (juegoActivo) estaPausado = true }
+    fun reiniciarJuego() { detenerJuego(); startSession() }
 
     override fun onCleared() {
-        super.onCleared()
         detenerJuego()
+        effects.close()
+        super.onCleared()
     }
-
 }

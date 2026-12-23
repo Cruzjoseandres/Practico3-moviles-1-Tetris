@@ -3,6 +3,9 @@ import { Renderer } from './ui/Renderer.js';
 import { Controller } from './ui/Controller.js';
 import { PuntajeStorage } from './storage/PuntajeStorage.js';
 import { SoundEffects } from './audio/SoundEffects.js';
+import { PlayerProfile } from './storage/PlayerProfile.js';
+import { ProfilePanel, toast } from './ui/ProfilePanel.js';
+import { initUpdates } from './updates.js';
 
 class TetrisApp {
     constructor() {
@@ -55,6 +58,14 @@ class TetrisApp {
         const canvasSiguiente = document.getElementById('siguientePiezaCanvas');
         const canvasSiguienteDesk = document.getElementById('siguientePiezaCanvasDesk');
         this.renderer = new Renderer(canvasTablero, canvasSiguiente, canvasSiguienteDesk);
+        this.profile = new PlayerProfile();
+        this.lastRank = this.profile.rank;
+        this.renderer.setTheme(this.profile.data.theme);
+        this.profilePanel = new ProfilePanel(this.profile, index => this.renderer.setTheme(index));
+        initUpdates(() => this.detenerJuego());
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.juegoActivo && !this.estaPausado) this.pausarJuego();
+        });
 
         // Inicializar Controlador de entradas (con soporte anti-zoom para iOS)
         this.controller = new Controller(this);
@@ -152,15 +163,6 @@ class TetrisApp {
     }
 
     initPWA() {
-        // Registrar Service Worker
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.log('Error registrando Service Worker:', err);
-                });
-            });
-        }
-
         // Capturar evento de instalación en Android / Chrome
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
@@ -220,15 +222,27 @@ class TetrisApp {
             if (this.txtPuntajeDesk) this.txtPuntajeDesk.textContent = pts;
             if (this.txtNivel) this.txtNivel.textContent = lvl;
             if (this.txtNivelDesk) this.txtNivelDesk.textContent = lvl;
+            for (const el of document.querySelectorAll('[data-lines]')) {
+                el.textContent = `Líneas: ${tablero.lineasTotales} · ${tablero.lineasTotales % 10}/10`;
+            }
 
             if (evento) {
                 if (evento.tipo === 'puntuacion_actualizada') {
+                    const messages = [];
+                    if (evento.lineasEliminadas >= 2) messages.push(['', '', '¡DOBLE!', '¡TRIPLE!', '¡TETRIS!'][evento.lineasEliminadas]);
+                    if (tablero.combo >= 2) { messages.push(`¡COMBO x${tablero.combo}!`); SoundEffects.playCombo(tablero.combo); }
+                    if (tablero.backToBack) messages.push('¡TETRIS CONSECUTIVOS!');
+                    if (evento.subioNivel) messages.push('¡SUBES DE NIVEL!');
+                    this.renderer.mostrarFeedback(messages);
                     if (evento.lineasEliminadas > 0) {
                         SoundEffects.playLineClear(evento.lineasEliminadas);
                     }
                     if (evento.subioNivel) {
                         SoundEffects.playLevelUp();
                     }
+                }
+                if (evento.tipo === 'fijar_pieza') {
+                    this.recompensas(this.profile.recordPiece(tablero, evento.lineasEliminadas));
                 }
             }
 
@@ -242,6 +256,7 @@ class TetrisApp {
         this.pantallaPuntuaciones.classList.add('oculto');
 
         if (pantalla === 'menu') {
+            this.profilePanel.render();
             this.pantallaMenu.classList.remove('oculto');
             this.actualizarHUDRecord();
         } else if (pantalla === 'juego') {
@@ -282,14 +297,16 @@ class TetrisApp {
 
         this.timerCaida = setTimeout(() => {
             this.ejecutarTick();
-        }, this.tablero.obtenerVelocidadCaida());
+        }, 16);
     }
 
     ejecutarTick() {
         if (!this.juegoActivo || this.estaPausado) return;
 
-        const seMovio = this.tablero.moverPiezaAbajo();
-        if (!seMovio) {
+        const now = performance.now();
+        this.tablero.avanzar(Math.min(50, now - (this.lastTick ?? now)));
+        this.lastTick = now;
+        if (!this.tablero.obtenerPiezaActual()) {
             const generacionExitosa = this.tablero.generarNuevaPieza();
             if (!generacionExitosa) {
                 this.finalizarJuego();
@@ -297,7 +314,6 @@ class TetrisApp {
             }
         }
 
-        this.renderer.renderizar(this.tablero);
         this.programarSiguienteTick();
     }
 
@@ -314,13 +330,6 @@ class TetrisApp {
     moverAbajo() {
         if (!this.juegoActivo || this.estaPausado) return false;
         const movido = this.tablero.moverPiezaAbajo();
-        if (!movido) {
-            const exito = this.tablero.generarNuevaPieza();
-            if (!exito) {
-                this.finalizarJuego();
-                return false;
-            }
-        }
         return movido;
     }
 
@@ -332,10 +341,7 @@ class TetrisApp {
     bajarHardDrop() {
         if (!this.juegoActivo || this.estaPausado) return;
 
-        let movido = false;
-        do {
-            movido = this.tablero.moverPiezaAbajo();
-        } while (movido);
+        this.tablero.hardDrop();
 
         const generacionExitosa = this.tablero.generarNuevaPieza();
         if (!generacionExitosa) {
@@ -360,6 +366,7 @@ class TetrisApp {
     pausarJuego() {
         if (!this.juegoActivo) return;
         this.estaPausado = true;
+        this.lastTick = null;
         if (this.timerCaida) clearTimeout(this.timerCaida);
         this.actualizarBotonPausa();
         this.mostrarModalPausa();
@@ -368,6 +375,7 @@ class TetrisApp {
     reanudarJuego() {
         if (!this.juegoActivo) return;
         this.estaPausado = false;
+        this.lastTick = performance.now();
         this.cerrarModalPausa();
         this.actualizarBotonPausa();
         this.programarSiguienteTick();
@@ -380,7 +388,9 @@ class TetrisApp {
     }
 
     detenerJuego() {
+        if (this.juegoActivo) this.recompensas(this.profile.finish(this.tablero));
         this.juegoActivo = false;
+        this.lastTick = null;
         if (this.timerCaida) clearTimeout(this.timerCaida);
         this.tablero.desactivarJuego();
     }
@@ -392,6 +402,15 @@ class TetrisApp {
 
         SoundEffects.playGameOver();
         this.mostrarModalGameOver(this.puntajeFinal);
+    }
+
+    recompensas(messages) {
+        const previousRank = this.lastRank ?? this.profile.rank;
+        messages.forEach(toast);
+        if (messages.some(message => message.startsWith('Logro') || message.startsWith('Misión'))) SoundEffects.playAchievement();
+        if (this.profile.rank !== previousRank) { toast(`Nuevo rango: ${this.profile.rank}`); SoundEffects.playAchievement(); }
+        this.lastRank = this.profile.rank;
+        this.profilePanel.render();
     }
 
     mostrarModalGameOver(puntaje) {
