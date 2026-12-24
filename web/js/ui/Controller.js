@@ -144,8 +144,7 @@ export class Controller {
 
     initTouchYArrastre() {
         const contenedor = document.getElementById('tableroTouchZone');
-        const canvas = document.getElementById('tableroCanvas');
-        if (!contenedor || !canvas) return;
+        if (!contenedor) return;
 
         // Prevenir doble toque y zoom nativo en el contenedor del tablero
         contenedor.addEventListener('dblclick', (e) => {
@@ -157,6 +156,7 @@ export class Controller {
             e.preventDefault();
             if (this.engine.estaPausado || !this.engine.juegoActivo) return;
 
+            contenedor.setPointerCapture?.(e.pointerId);
             this.startX = e.clientX;
             this.startY = e.clientY;
             this.lastDragY = e.clientY;
@@ -193,7 +193,7 @@ export class Controller {
 
             // Toque limpio (sin arrastre vertical)
             if (!this.haArrastrado && deltaY < 15 && deltaX < 25) {
-                const rect = canvas.getBoundingClientRect();
+                const rect = contenedor.getBoundingClientRect();
                 const clickX = e.clientX - rect.left;
                 const mitad = rect.width / 2;
 

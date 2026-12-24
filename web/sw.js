@@ -1,5 +1,5 @@
 // Actualizaciones silenciosas: activar la caché nueva sin pedir confirmación.
-const CACHE_NAME = 'tetrisjacp-v14';
+const CACHE_NAME = 'tetrisjacp-v15';
 const ASSETS_TO_CACHE = [
     './', './manifest.json', './css/style.css', './js/app.js',
     './js/audio/SoundEffects.js', './js/models/Square.js', './js/models/Pieza.js',

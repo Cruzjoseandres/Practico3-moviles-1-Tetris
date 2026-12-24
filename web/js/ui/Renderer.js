@@ -32,12 +32,11 @@ export class Renderer {
         if (this.canvasTablero) {
             const rect = this.canvasTablero.getBoundingClientRect();
             if (rect.width > 0 && rect.height > 0) {
-                this.canvasTablero.width = rect.width * dpr;
-                this.canvasTablero.height = rect.height * dpr;
+                this.canvasTablero.width = Math.round(rect.width * dpr);
+                this.canvasTablero.height = Math.round(rect.height * dpr);
                 this.ctxTablero.setTransform(1, 0, 0, 1, 0, 0);
-                this.ctxTablero.scale(dpr, dpr);
-                this.anchoPx = rect.width;
-                this.altoPx = rect.height;
+                this.boardDpr = dpr;
+                this.boardReady = true;
             }
         }
 
@@ -91,7 +90,7 @@ export class Renderer {
 
     renderizar(tableroJuego) {
         this.lastBoard = tableroJuego;
-        if (!this.anchoPx || !this.altoPx) {
+        if (!this.boardReady) {
             this.ajustarResolucion();
         }
 
@@ -108,38 +107,35 @@ export class Renderer {
 
     dibujarTableroPrincipal(tableroJuego) {
         const ctx = this.ctxTablero;
-        const w = this.anchoPx || this.canvasTablero.clientWidth;
-        const h = this.altoPx || this.canvasTablero.clientHeight;
+        const w = this.canvasTablero.width;
+        const h = this.canvasTablero.height;
+        if (!w || !h) return;
 
         ctx.clearRect(0, 0, w, h);
 
-        const escalaX = w / this.anchoTablero;
-        const escalaY = h / this.altoTablero;
-        const cellSize = Math.min(escalaX, escalaY);
-
-        const offsetX = (w - (this.anchoTablero * cellSize)) / 2;
-        const offsetY = (h - (this.altoTablero * cellSize)) / 2;
+        const cellW = w / this.anchoTablero;
+        const cellH = h / this.altoTablero;
+        const dpr = this.boardDpr || 1;
 
         ctx.save();
-        ctx.translate(offsetX, offsetY);
 
         // 1. Dibujar fondo de cuadrícula
         ctx.fillStyle = this.theme?.background || THEMES[0].background;
-        ctx.fillRect(0, 0, this.anchoTablero * cellSize, this.altoTablero * cellSize);
+        ctx.fillRect(0, 0, w, h);
 
         // Cuadrícula sutil
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-        ctx.lineWidth = 1;
+        ctx.lineWidth = dpr;
         for (let x = 0; x <= this.anchoTablero; x++) {
             ctx.beginPath();
-            ctx.moveTo(x * cellSize, 0);
-            ctx.lineTo(x * cellSize, this.altoTablero * cellSize);
+            ctx.moveTo(x * cellW, 0);
+            ctx.lineTo(x * cellW, h);
             ctx.stroke();
         }
         for (let y = 0; y <= this.altoTablero; y++) {
             ctx.beginPath();
-            ctx.moveTo(0, y * cellSize);
-            ctx.lineTo(this.anchoTablero * cellSize, y * cellSize);
+            ctx.moveTo(0, y * cellH);
+            ctx.lineTo(w, y * cellH);
             ctx.stroke();
         }
 
@@ -149,7 +145,7 @@ export class Renderer {
             for (let x = 0; x < this.anchoTablero; x++) {
                 const celda = matriz[y][x];
                 if (celda) {
-                    this.dibujarBloque(ctx, x * cellSize, y * cellSize, cellSize, celda.color);
+                    this.dibujarBloque(ctx, x * cellW, y * cellH, cellW, celda.color, cellH, dpr);
                 }
             }
         }
@@ -160,10 +156,12 @@ export class Renderer {
             for (const cuadrado of sombra) {
                 this.dibujarBloqueFantasma(
                     ctx,
-                    cuadrado.x * cellSize,
-                    cuadrado.y * cellSize,
-                    cellSize,
-                    cuadrado.color
+                    cuadrado.x * cellW,
+                    cuadrado.y * cellH,
+                    cellW,
+                    cuadrado.color,
+                    cellH,
+                    dpr
                 );
             }
         }
@@ -174,18 +172,20 @@ export class Renderer {
             for (const cuadrado of piezaActiva.obtenerCuadrados()) {
                 this.dibujarBloque(
                     ctx,
-                    cuadrado.x * cellSize,
-                    cuadrado.y * cellSize,
-                    cellSize,
-                    cuadrado.color
+                    cuadrado.x * cellW,
+                    cuadrado.y * cellH,
+                    cellW,
+                    cuadrado.color,
+                    cellH,
+                    dpr
                 );
             }
         }
 
         // Borde exterior del tablero neón
         ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(0, 0, this.anchoTablero * cellSize, this.altoTablero * cellSize);
+        ctx.lineWidth = 2 * dpr;
+        ctx.strokeRect(dpr, dpr, w - 2 * dpr, h - 2 * dpr);
 
         ctx.restore();
     }
@@ -242,62 +242,65 @@ export class Renderer {
         ctx.restore();
     }
 
-    dibujarBloque(ctx, x, y, size, color) {
+    dibujarBloque(ctx, x, y, width, color, height = width, dpr = 1) {
         color = this.themeColor(color);
-        const padding = 1;
+        const padding = Math.min(dpr, width / 8, height / 8);
         const bx = x + padding;
         const by = y + padding;
-        const bSize = size - (padding * 2);
+        const bWidth = width - padding * 2;
+        const bHeight = height - padding * 2;
+        const bevel = Math.min(3 * dpr, bWidth / 4, bHeight / 4);
 
         // Relleno principal
         ctx.fillStyle = color;
-        ctx.fillRect(bx, by, bSize, bSize);
+        ctx.fillRect(bx, by, bWidth, bHeight);
 
         // Brillo superior e izquierdo estilo cristal/arcade
         ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.beginPath();
         ctx.moveTo(bx, by);
-        ctx.lineTo(bx + bSize, by);
-        ctx.lineTo(bx + bSize - 3, by + 3);
-        ctx.lineTo(bx + 3, by + 3);
-        ctx.lineTo(bx + 3, by + bSize - 3);
-        ctx.lineTo(bx, by + bSize);
+        ctx.lineTo(bx + bWidth, by);
+        ctx.lineTo(bx + bWidth - bevel, by + bevel);
+        ctx.lineTo(bx + bevel, by + bevel);
+        ctx.lineTo(bx + bevel, by + bHeight - bevel);
+        ctx.lineTo(bx, by + bHeight);
         ctx.closePath();
         ctx.fill();
 
         // Sombra inferior y derecha
         ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
         ctx.beginPath();
-        ctx.moveTo(bx + bSize, by);
-        ctx.lineTo(bx + bSize, by + bSize);
-        ctx.lineTo(bx, by + bSize);
-        ctx.lineTo(bx + 3, by + bSize - 3);
-        ctx.lineTo(bx + bSize - 3, by + bSize - 3);
-        ctx.lineTo(bx + bSize - 3, by + 3);
+        ctx.moveTo(bx + bWidth, by);
+        ctx.lineTo(bx + bWidth, by + bHeight);
+        ctx.lineTo(bx, by + bHeight);
+        ctx.lineTo(bx + bevel, by + bHeight - bevel);
+        ctx.lineTo(bx + bWidth - bevel, by + bHeight - bevel);
+        ctx.lineTo(bx + bWidth - bevel, by + bevel);
         ctx.closePath();
         ctx.fill();
 
         // Borde negro exterior de la celda
         ctx.strokeStyle = '#050508';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(bx, by, bSize, bSize);
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.strokeRect(bx, by, bWidth, bHeight);
     }
 
-    dibujarBloqueFantasma(ctx, x, y, size, color) {
+    dibujarBloqueFantasma(ctx, x, y, width, color, height = width, dpr = 1) {
         color = this.themeColor(color);
-        const padding = 1;
+        const padding = Math.min(dpr, width / 8, height / 8);
         const bx = x + padding;
         const by = y + padding;
-        const bSize = size - (padding * 2);
+        const bWidth = width - padding * 2;
+        const bHeight = height - padding * 2;
 
         // Convertir color a RGBA semitransparente
         ctx.fillStyle = this._convertirColorConOpacidad(color, 0.25);
-        ctx.fillRect(bx, by, bSize, bSize);
+        ctx.fillRect(bx, by, bWidth, bHeight);
 
         ctx.strokeStyle = this._convertirColorConOpacidad(color, 0.85);
-        ctx.lineWidth = 2;
-        ctx.setLineDash([3, 2]);
-        ctx.strokeRect(bx, by, bSize, bSize);
+        ctx.lineWidth = 2 * dpr;
+        ctx.setLineDash([3 * dpr, 2 * dpr]);
+        ctx.strokeRect(bx, by, bWidth, bHeight);
         ctx.setLineDash([]);
     }
 

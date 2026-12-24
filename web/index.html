@@ -51,7 +51,7 @@
                     <h1 class="logo-tetris text-3xl md:text-[2.65rem] leading-none font-black font-['Orbitron'] tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 via-cyan-300 to-cyan-400">TetrisJACP</h1>
                     <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-[0.65rem] md:text-[0.7rem] font-['Orbitron'] tracking-[0.18em] uppercase text-cyan-300/90">
                         <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#00e5ff]"></span>
-                        <span>Edición Arcade · v1.2.0</span>
+                        <span>Edición Arcade · v1.2.3</span>
                     </div>
                 </div>
 
@@ -128,7 +128,7 @@
         <section id="pantallaJuego" class="pantalla oculto flex flex-col h-[100dvh] w-full safe-top safe-bottom safe-left safe-right select-none" aria-label="Pantalla de juego TetrisJACP">
             
             <!-- HEADER MÓVIL: Controles en los extremos, CENTRO VACÍO para respetar el Notch / Dynamic Island del iPhone -->
-            <header class="game-header w-full flex items-center justify-between px-3 py-1.5 shrink-0 md:hidden">
+            <header class="game-header w-full flex items-center justify-between px-3 py-1 shrink-0 md:hidden">
                 <div class="flex items-center gap-2">
                     <button id="btnVolverMenu" class="btn-icono-sm" title="Menú" aria-label="Volver al Menú">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -170,7 +170,7 @@
             <div class="flex-1 min-h-0 w-full flex flex-col md:flex-row md:items-center md:justify-center md:gap-6 lg:md:gap-8 md:p-3 overflow-hidden">
                 
                 <!-- HUD MÓVIL: Debajo del Notch, 100% visible con caja destacada de SIGUIENTE PIEZA -->
-                <div class="game-hud-mobile flex items-center justify-between w-full max-w-sm mx-auto px-4 py-1.5 my-1 bg-card border border-white/10 rounded-xl backdrop-blur-md shrink-0 md:hidden shadow-md">
+                <div class="game-hud-mobile flex items-center justify-between w-full mx-auto px-2 py-1 my-0.5 bg-card border border-white/10 rounded-xl backdrop-blur-md shrink-0 md:hidden shadow-md">
                     <div class="flex flex-col items-center flex-1">
                         <span class="text-[0.62rem] text-slate-400 font-bold uppercase tracking-wider">PUNTAJE</span>
                         <span id="txtPuntaje" class="font-['Orbitron'] font-bold text-cyan-400 text-lg leading-tight">0</span>
@@ -185,15 +185,15 @@
                     </div>
 
                     <div class="flex flex-col items-center flex-1">
-                        <span class="text-[0.62rem] text-slate-400 font-bold uppercase tracking-wider">NIVEL</span>
+                        <span class="text-[0.62rem] text-slate-400 font-bold uppercase tracking-wider">NIVEL / LÍNEAS</span>
                         <span id="txtNivel" class="font-['Orbitron'] font-bold text-fuchsia-400 text-lg leading-tight">1</span>
                         <span data-lines class="text-[0.6rem] text-cyan-200">Líneas: 0 · 0/10</span>
                     </div>
                 </div>
 
                 <!-- CONTENEDOR DEL TABLERO DE JUEGO (10x20) -->
-                <div class="tablero-container flex-1 min-h-0 w-full flex items-center justify-center relative p-1 md:p-0 md:flex-initial md:h-[82vh] md:max-h-[720px] md:w-auto" id="tableroTouchZone">
-                    <div class="tablero-wrapper h-full aspect-[1/2] max-h-full max-w-full bg-[#0d0f17] rounded-lg border-2 border-cyan-400/70 shadow-[0_0_25px_rgba(0,229,255,0.25)] relative overflow-hidden" id="tableroWrapper">
+                <div class="tablero-container flex-1 min-h-0 w-full flex items-center justify-center relative md:p-0 md:flex-initial md:h-[82vh] md:max-h-[720px] md:w-auto" id="tableroTouchZone">
+                    <div class="tablero-wrapper w-full h-full max-h-full max-w-full bg-[#0d0f17] rounded-lg border-2 border-cyan-400/70 shadow-[0_0_25px_rgba(0,229,255,0.25)] relative overflow-hidden" id="tableroWrapper">
                         <canvas id="tableroCanvas" class="w-full h-full block"></canvas>
                         <div class="touch-hint izq md:hidden">◄ Toca</div>
                         <div class="touch-hint der md:hidden">Toca ►</div>

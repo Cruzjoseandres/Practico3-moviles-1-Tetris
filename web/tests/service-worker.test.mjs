@@ -20,7 +20,7 @@ function worker() {
     const sandbox = {
         URL, Response,
         self: { location: { origin: 'https://tetris.test' }, addEventListener: (name, fn) => listeners.set(name, fn), skipWaiting: () => skips++, clients: { claim: async () => claims++ } },
-        caches: { open: async () => cache, keys: async () => ['tetrisjacp-v13', 'tetrisjacp-v14', 'another-app'], delete: async key => deleted.push(key) },
+        caches: { open: async () => cache, keys: async () => ['tetrisjacp-v13', 'tetrisjacp-v14', 'tetrisjacp-v15', 'another-app'], delete: async key => deleted.push(key) },
         fetch: async (request, options) => {
             requests.push({ request, options });
             if (offline) throw new Error('offline');
@@ -49,8 +49,17 @@ test('precache completo activa la versión nueva automáticamente sin mensajes n
     await sw.lifecycle('install');
     assert.equal(sw.counts().skips, 1);
     await sw.lifecycle('activate');
-    assert.deepEqual(sw.deleted, ['tetrisjacp-v13']);
+    assert.deepEqual(sw.deleted, ['tetrisjacp-v13', 'tetrisjacp-v14']);
     assert.equal(sw.counts().claims, 1);
+});
+
+test('la caché y la etiqueta pública corresponden a v1.2.3', () => {
+    const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const version = JSON.parse(readFileSync(new URL('../version.json', import.meta.url), 'utf8'));
+    assert.match(sw, /CACHE_NAME = 'tetrisjacp-v15'/);
+    assert.match(html, /Edición Arcade · v1\.2\.3/);
+    assert.equal(version.version, '1.2.3');
 });
 
 test('la Web elimina la interfaz de actualización y conserva la descarga APK', () => {

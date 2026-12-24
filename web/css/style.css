@@ -173,8 +173,35 @@ button, .btn-gradiente, .btn-secundario, .btn-icono-sm, .btn-rotar, .btn-bajar,
    TABLERO Y CANVAS
    ======================================================== */
 .tablero-wrapper {
-    aspect-ratio: 1 / 2;
+    width: 100%;
+    height: 100%;
     touch-action: none !important;
+}
+
+@media (max-width: 767px) {
+    #pantallaJuego.safe-left {
+        padding-left: max(6px, env(safe-area-inset-left, 0px)) !important;
+    }
+    #pantallaJuego.safe-right {
+        padding-right: max(6px, env(safe-area-inset-right, 0px)) !important;
+    }
+    .tablero-container {
+        padding: 0;
+        touch-action: none !important;
+    }
+    .tablero-wrapper {
+        aspect-ratio: auto;
+        min-height: 0;
+    }
+}
+
+@media (min-width: 768px) {
+    .tablero-wrapper {
+        width: auto;
+        aspect-ratio: 1 / 2;
+        max-height: 100%;
+        max-width: 100%;
+    }
 }
 
 #tableroCanvas {
