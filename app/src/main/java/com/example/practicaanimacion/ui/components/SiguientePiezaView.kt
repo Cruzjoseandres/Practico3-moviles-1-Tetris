@@ -54,7 +54,17 @@ class SiguientePiezaView(context: Context?, attrs: AttributeSet?) : View(context
             canvas.translate(-minX, -minY)
 
             p.obtenerCuadrados().forEach { square ->
-                Square(square.x, square.y, GameTheme.color(square.color, theme)).draw(canvas, pincel)
+                val left = square.x + 2f
+                val top = square.y + 2f
+                val right = square.x + Square.ANCHO_CUADRADO - 2f
+                val bottom = square.y + Square.ALTO_CUADRADO - 2f
+                pincel.style = Paint.Style.FILL
+                pincel.color = GameTheme.color(square.color, theme)
+                canvas.drawRect(left, top, right, bottom, pincel)
+                pincel.color = Color.argb(90, 255, 255, 255)
+                canvas.drawRect(left, top, right, top + 10f, pincel)
+                pincel.color = Color.argb(100, 0, 0, 0)
+                canvas.drawRect(left, bottom - 10f, right, bottom, pincel)
             }
             canvas.restore()
         }

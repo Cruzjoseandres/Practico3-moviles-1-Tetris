@@ -139,13 +139,13 @@ class TableroJuego(private val ancho: Int = 10, private val alto: Int = 20) : Ob
            actualizarPuntuacion(lineasEliminadas)
            val feedback = buildList {
                when (lineasEliminadas) {
-                   2 -> add("¡DOBLE!")
-                   3 -> add("¡TRIPLE!")
-                   4 -> add("¡TETRIS!")
+                   2 -> add("DOUBLE!")
+                   3 -> add("TRIPLE!")
+                   4 -> add("TETRIS!")
                }
-               if (combo >= 2) add("¡COMBO x$combo!")
-               if (backToBack) add("¡TETRIS CONSECUTIVOS!")
-               if (nivel > previousLevel) add("¡SUBES DE NIVEL!")
+               if (combo >= 2) add("COMBO x$combo!")
+               if (backToBack) add("BACK-TO-BACK!")
+               if (nivel > previousLevel) add("LEVEL UP!")
            }
            onPieceLocked?.invoke(lineasEliminadas, feedback)
        }

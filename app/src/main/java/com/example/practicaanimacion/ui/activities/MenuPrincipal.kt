@@ -10,6 +10,9 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -19,6 +22,8 @@ import androidx.lifecycle.lifecycleScope
 import com.example.practicaanimacion.BuildConfig
 import com.example.practicaanimacion.databinding.ActivityMenuPrincipalBinding
 import com.example.practicaanimacion.repositories.PlayerProfileRepository
+import com.example.practicaanimacion.repositories.PuntajeRepository
+import com.example.practicaanimacion.ui.components.showArcadeProfile
 import com.example.practicaanimacion.ui.components.GameTheme
 import com.example.practicaanimacion.updates.AvailableUpdate
 import com.example.practicaanimacion.updates.DownloadState
@@ -58,7 +63,12 @@ class MenuPrincipal : AppCompatActivity() {
         binding.txtVersion.text = "Versión instalada: ${BuildConfig.VERSION_NAME}"
         binding.btnIniciarJuego.setOnClickListener { startActivity(MainActivity.newIntent(this)) }
         binding.btnScore.setOnClickListener { startActivity(PuntajeList.newIntent(this)) }
-        binding.btnPerfil.setOnClickListener { showProfile() }
+        binding.btnPerfil.setOnClickListener { showArcadeProfile(this) }
+        binding.txtLogo.post {
+            binding.txtLogo.paint.shader = LinearGradient(0f, 0f, binding.txtLogo.width.toFloat(), 0f,
+                Color.parseColor("#D500F9"), Color.parseColor("#00E5FF"), Shader.TileMode.CLAMP)
+            binding.txtLogo.invalidate()
+        }
         binding.btnActualizar.setOnClickListener {
             installOffered = false
             if (updates.pendingId != -1L) handleDownload() else checkUpdates(manual = true)
@@ -83,43 +93,12 @@ class MenuPrincipal : AppCompatActivity() {
 
     private fun showBadge() {
         val profile = PlayerProfileRepository(this)
-        binding.txtRango.text = "${profile.rank} · Nivel XP ${profile.xpLevel}\n${profile.xp} XP"
+        binding.txtRango.text = "\u2605 ${profile.rank} \u00B7 Nivel XP ${profile.xpLevel} \u00B7 ${profile.xp} XP"
         binding.progresoXp.progress = profile.xp % 250
-    }
-
-    private fun showProfile() {
-        val profile = PlayerProfileRepository(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val padding = (20 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, padding)
+        lifecycleScope.launch {
+            val record = PuntajeRepository.getPuntajes(this@MenuPrincipal).maxOfOrNull { it.puntaje } ?: 0
+            binding.txtRecord.text = "R\u00E9cord: $record"
         }
-        fun text(value: String) { content.addView(TextView(this).apply { text = value; setPadding(0, 8, 0, 8) }) }
-        text("${profile.rank} · ${profile.xp} XP\nLogros")
-        profile.achievements().forEach { text("${if (it.earned) "✓" else "○"} ${it.name}") }
-        text("Misiones diarias · ${profile.date}")
-        profile.missions().forEach { mission ->
-            text("${if (profile.missionClaimed(mission)) "✓" else "○"} ${mission.label}: ${profile.missionProgress(mission)}/${mission.target} · ${mission.xp} XP")
-        }
-        text("Temas")
-        val themeButtons = mutableListOf<Button>()
-        GameTheme.names.forEachIndexed { index, name ->
-            val button = Button(this).apply {
-                isEnabled = profile.themeUnlocked(index)
-                text = if (isEnabled) "${if (profile.theme == index) "✓ " else ""}$name" else "$name · ${PlayerProfileRepository.RANKS[index]} o ${index * 3} logros"
-                setOnClickListener {
-                    profile.selectTheme(index)
-                    themeButtons.forEachIndexed { themeIndex, themeButton ->
-                        if (themeButton.isEnabled) themeButton.text = "${if (themeIndex == index) "✓ " else ""}${GameTheme.names[themeIndex]}"
-                    }
-                    Snackbar.make(binding.root, "Tema seleccionado: $name", Snackbar.LENGTH_SHORT).show()
-                }
-            }
-            themeButtons.add(button)
-            content.addView(button)
-        }
-        MaterialAlertDialogBuilder(this).setTitle("Perfil / Logros / Misiones / Temas")
-            .setView(ScrollView(this).apply { addView(content) }).setPositiveButton("Cerrar", null).show()
     }
 
     private fun checkUpdates(manual: Boolean) {

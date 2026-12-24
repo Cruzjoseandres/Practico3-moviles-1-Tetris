@@ -1,26 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:background="@color/bg_dark">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="24dp" android:orientation="vertical" android:gravity="center">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="TETRIS" android:textSize="48sp" android:textStyle="bold"
-            android:textColor="@color/neon_cyan" android:layout_marginBottom="24dp" />
-        <TextView android:id="@+id/txtRango" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Bronce · Nivel XP 1" android:textSize="20sp" android:gravity="center" android:textColor="@color/neon_cyan" />
-        <ProgressBar android:id="@+id/progresoXp" style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent" android:layout_height="12dp" android:max="250"
-            android:layout_marginTop="12dp" android:layout_marginBottom="24dp" android:contentDescription="Progreso de experiencia" />
-        <Button android:id="@+id/btnIniciarJuego" android:layout_width="match_parent" android:layout_height="60dp"
-            android:text="Jugar ahora" android:background="@drawable/bg_gradient_button" android:textColor="@color/white" />
-        <Button android:id="@+id/btnScore" android:layout_width="match_parent" android:layout_height="60dp"
-            android:layout_marginTop="12dp" android:text="Ver puntuaciones" android:background="@drawable/bg_gradient_button" android:textColor="@color/white" />
-        <Button android:id="@+id/btnPerfil" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:text="Perfil · Logros · Misiones · Temas" />
-        <TextView android:id="@+id/txtVersion" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:gravity="center" android:textColor="@color/white" android:textSize="13sp" />
-        <Button android:id="@+id/btnActualizar" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Buscar actualizaciones" android:textSize="12sp" style="?attr/borderlessButtonStyle" />
-    </LinearLayout>
-</ScrollView>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@drawable/bg_menu_halo">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:padding="22dp" android:gravity="center" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="24dp" android:orientation="vertical" android:background="@drawable/bg_player_card">
+<TextView android:id="@+id/txtLogo" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="TetrisJACP" android:textColor="@color/neon_cyan" android:textSize="38sp" android:textStyle="bold" android:fontFamily="sans-serif-black" android:gravity="center"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="6dp" android:padding="8dp" android:background="@drawable/bg_btn_secondary" android:text="EDICIÓN ARCADE · v1.2.2" android:textColor="@color/text_secondary" android:textSize="11sp"/>
+<LinearLayout android:id="@+id/btnPerfil" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:padding="16dp" android:orientation="vertical" android:background="@drawable/bg_hud_card" android:clickable="true" android:focusable="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"><TextView android:id="@+id/txtRango" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="★ Bronce · Nivel XP 1 · 0 XP" android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold"/><TextView android:id="@+id/txtRecord" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="6dp" android:background="@drawable/bg_btn_secondary" android:text="Récord: 0" android:textColor="@color/neon_cyan" android:textSize="11sp"/></LinearLayout>
+<ProgressBar android:id="@+id/progresoXp" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="14dp" android:max="250" android:progressDrawable="@drawable/progress_xp_neon"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Perfil · Logros · Misiones · Temas   ›" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+</LinearLayout>
+<Button android:id="@+id/btnIniciarJuego" android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="24dp" android:background="@drawable/bg_btn_gradient" app:backgroundTint="@null" android:drawableStart="@drawable/ic_play_arcade" android:drawableTint="@color/white" android:drawablePadding="8dp" android:gravity="center" android:text="Jugar Ahora" android:textAllCaps="false" android:textColor="@color/white" android:textStyle="bold" android:textSize="17sp"/>
+<Button android:id="@+id/btnScore" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="12dp" android:background="@drawable/bg_btn_secondary" app:backgroundTint="@null" android:drawableStart="@drawable/ic_trophy_arcade" android:drawablePadding="8dp" android:gravity="center" android:text="Ver Puntuación" android:textAllCaps="false" android:textColor="@color/text_primary" android:textStyle="bold" android:textSize="15sp"/>
+<TextView android:id="@+id/txtVersion" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+<Button android:id="@+id/btnActualizar" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_gravity="center" android:layout_marginTop="6dp" android:background="@drawable/bg_btn_secondary" app:backgroundTint="@null" android:text="Buscar actualizaciones" android:textAllCaps="false" android:textColor="@color/neon_cyan" android:textSize="12sp"/>
+</LinearLayout></LinearLayout></ScrollView>

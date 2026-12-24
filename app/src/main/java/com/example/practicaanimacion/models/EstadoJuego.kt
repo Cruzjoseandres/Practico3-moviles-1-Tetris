@@ -12,6 +12,7 @@ data class EstadoJuego(
 )
 
 sealed class EventoJuego {
+    data class PiezaFijada(val lineas: Int, val combo: Int) : EventoJuego()
     data class FinJuego(val puntajeFinal: Int) : EventoJuego()
     data class Feedback(val textos: List<String>) : EventoJuego()
     data class Recompensa(val texto: String) : EventoJuego()

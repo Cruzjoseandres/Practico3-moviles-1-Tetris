@@ -45,6 +45,7 @@ class TetrisViewModel(application: Application) : AndroidViewModel(application) 
             override fun update() = publish()
         })
         tableroJuego.onPieceLocked = { lines, feedback ->
+            effects.trySend(EventoJuego.PiezaFijada(lines, tableroJuego.combo))
             if (feedback.isNotEmpty()) effects.trySend(EventoJuego.Feedback(feedback))
             profile.recordPiece(tableroJuego, lines).forEach { effects.trySend(EventoJuego.Recompensa(it)) }
         }
@@ -102,9 +103,10 @@ class TetrisViewModel(application: Application) : AndroidViewModel(application) 
         effects.trySend(EventoJuego.FinJuego(puntajeFinal))
     }
 
-    fun guardarPuntaje(context: Context, nombre: String) {
+    fun guardarPuntaje(context: Context, nombre: String, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             PuntajeRepository.insertPuntaje(context.applicationContext, Puntaje(nombre, puntajeFinal, nivelFinal))
+            onSaved()
         }
     }
 

@@ -11,6 +11,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.lifecycleScope
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.example.practicaanimacion.repositories.PuntajeRepository
+import kotlinx.coroutines.launch
 import com.example.practicaanimacion.R
 import com.example.practicaanimacion.databinding.ActivityPuntajeListBinding
 import com.example.practicaanimacion.db.models.Puntaje
@@ -38,11 +43,21 @@ class PuntajeList : AppCompatActivity() {
     }
 
     private fun setupEventListeners() {
-
         binding.btnInicio.setOnClickListener {
-            val intent = MainActivity.newIntent(this)
-            startActivity(intent)
-
+            startActivity(MainActivity.newIntent(this))
+            finish()
+        }
+        binding.btnMenu.setOnClickListener { finish() }
+        binding.btnBorrar.setOnClickListener {
+            MaterialAlertDialogBuilder(this).setTitle("Borrar puntuaciones")
+                .setMessage("¿Borrar los puntajes guardados?")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Borrar") { _, _ ->
+                    lifecycleScope.launch {
+                        PuntajeRepository.clear(this@PuntajeList)
+                        viewModel.loadPuntajes(this@PuntajeList)
+                    }
+                }.show()
         }
     }
 
@@ -60,12 +75,6 @@ class PuntajeList : AppCompatActivity() {
             layoutManager = LinearLayoutManager(this@PuntajeList).apply {
                 orientation = RecyclerView.VERTICAL
             }
-            addItemDecoration(
-                DividerItemDecoration(
-                    this@PuntajeList,
-                    LinearLayoutManager.VERTICAL
-                )
-            )
         }
     }
 

@@ -3,168 +3,211 @@ package com.example.practicaanimacion.ui.activities
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.MotionEvent
 import android.widget.EditText
-import android.widget.Toast
+import android.widget.TextView
+import android.widget.FrameLayout
+import androidx.constraintlayout.widget.ConstraintLayout
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.practicaanimacion.R
+import com.example.practicaanimacion.audio.SoundEffects
 import com.example.practicaanimacion.databinding.ActivityMainBinding
 import com.example.practicaanimacion.models.EventoJuego
-import com.example.practicaanimacion.viewmodels.TetrisViewModel
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.example.practicaanimacion.repositories.PlayerProfileRepository
+import com.example.practicaanimacion.viewmodels.TetrisViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var sounds: SoundEffects
     private val viewModel: TetrisViewModel by viewModels()
-    private val rewardQueue = Channel<String>(Channel.UNLIMITED)
+    private var lastLevel = 1
+    private var touchY = 0f
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        sounds = SoundEffects(this)
         val theme = PlayerProfileRepository(this).theme
         binding.tableroTetris.theme = theme
         binding.vistaSiguientePieza.theme = theme
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-
-        setupEventListeners()
+        refreshSoundIcon()
+        setupListeners()
         setupObservers()
-
         viewModel.iniciarJuego()
-        lifecycleScope.launch {
-            for (message in rewardQueue) {
-                // El toast del sistema aparece también encima del diálogo de fin.
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-                delay(3500)
-            }
-        }
     }
 
     private fun setupObservers() {
-
-        viewModel.estadoJuego.observe(this) { estado ->
-            binding.tableroTetris.actualizarEstado(estado)
-            binding.vistaSiguientePieza.actualizarPieza(estado.siguientePieza)
-            binding.txtlevel.text = "Nivel: ${estado.nivel}\nLíneas: ${estado.lineasTotales}\n${estado.lineasTotales % 10}/10"
+        viewModel.estadoJuego.observe(this) { state ->
+            binding.tableroTetris.actualizarEstado(state)
+            binding.vistaSiguientePieza.actualizarPieza(state.siguientePieza)
+            binding.txtlevel.text = "${state.nivel} · ${state.lineasTotales}"
+            binding.txtLineProgress.text = "${state.lineasTotales % 10}/10"
+            if (state.nivel > lastLevel) sounds.levelUp()
+            lastLevel = state.nivel
         }
-
-
-        viewModel.puntaje.observe(this) { puntaje ->
-            binding.txtPuntaje.text = "Puntaje: $puntaje"
-
-        }
-
-        viewModel.nivel.observe(this) { nivel ->
-            binding.txtlevel.contentDescription = "Nivel $nivel"
-
-        }
-
-
+        viewModel.puntaje.observe(this) { binding.txtPuntaje.text = it.toString() }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.eventos.collect { evento ->
-                when (evento) {
-                    is EventoJuego.FinJuego -> mostrarDialogoFinJuego(evento.puntajeFinal)
-                    is EventoJuego.Feedback -> binding.tableroTetris.mostrarFeedback(evento.textos)
-                    is EventoJuego.Recompensa -> rewardQueue.trySend(evento.texto)
+                viewModel.eventos.collect { event ->
+                    when (event) {
+                        is EventoJuego.PiezaFijada -> {
+                            when {
+                                event.lineas >= 4 -> sounds.tetris()
+                                event.lineas > 0 -> sounds.lineClear(event.lineas, event.combo)
+                                else -> sounds.drop()
+                            }
+                        }
+                        is EventoJuego.FinJuego -> { sounds.gameOver(); showGameOver(event.puntajeFinal) }
+                        is EventoJuego.Feedback -> binding.tableroTetris.mostrarFeedback(event.textos)
+                        is EventoJuego.Recompensa -> { sounds.achievement(); showReward(event.texto) }
+                    }
                 }
-            }
             }
         }
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun setupEventListeners() {
-        binding.btnRotar.setOnClickListener { viewModel.rotar() }
-        binding.btnBajar.setOnClickListener { viewModel.bajar() }
-
+    private fun setupListeners() {
+        binding.btnHome.setOnClickListener { confirmLeave() }
+        binding.btnSound.setOnClickListener { sounds.toggle(); refreshSoundIcon() }
         binding.btnPausa.setOnClickListener {
             viewModel.pausarJuego()
-            if (viewModel.estaPausado) {
-                binding.btnPausa.setImageResource(android.R.drawable.ic_media_play)
-            } else {
-                binding.btnPausa.setImageResource(android.R.drawable.ic_media_pause)
-            }
+            if (viewModel.estaPausado) showPauseDialog()
+            else binding.btnPausa.setImageResource(R.drawable.ic_pause_arcade)
         }
-
         binding.btnReiniciar.setOnClickListener {
-            viewModel.reiniciarJuego()
-            binding.btnPausa.setImageResource(android.R.drawable.ic_media_pause)
+            MaterialAlertDialogBuilder(this).setTitle("Reiniciar partida")
+                .setMessage("¿Empezar una partida nueva?")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Reiniciar") { _, _ -> restart() }.show()
         }
-
+        binding.btnRotar.setOnClickListener { viewModel.rotar(); sounds.rotate() }
+        binding.btnBajar.setOnClickListener { viewModel.bajar(); sounds.drop() }
         binding.tableroTetris.setOnTouchListener { _, event ->
-            if (event.action == MotionEvent.ACTION_DOWN) {
-                val mitad = binding.tableroTetris.width / 2
-                if (event.x < mitad) viewModel.moverIzquierda()
-                if (event.x >= mitad) viewModel.moverDerecha()
-                true
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { touchY = event.y; true }
+                MotionEvent.ACTION_UP -> {
+                    if (event.y - touchY > 48 * resources.displayMetrics.density) {
+                        viewModel.bajar(); sounds.drop()
+                    } else if (event.x < binding.tableroTetris.width / 2) {
+                        viewModel.moverIzquierda(); sounds.move()
+                    } else {
+                        viewModel.moverDerecha(); sounds.move()
+                    }
+                    true
+                }
+                else -> false
             }
-            else false
         }
     }
 
-    override fun onBackPressed() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Salir")
-            .setMessage("¿Estás seguro de que quieres salir del juego?")
-            .setPositiveButton("Sí") { _, _ ->
-                viewModel.detenerJuego()
-                super.onBackPressed()
-            }
-            .setNegativeButton("No", null)
-            .show()
-
+    private fun restart() {
+        viewModel.reiniciarJuego()
+        lastLevel = 1
+        binding.btnPausa.setImageResource(R.drawable.ic_pause_arcade)
     }
 
+    private fun refreshSoundIcon() {
+        binding.btnSound.setImageResource(if (sounds.enabled) R.drawable.ic_sound_on else R.drawable.ic_sound_off)
+        binding.btnSound.contentDescription = if (sounds.enabled) "Silenciar sonido" else "Activar sonido"
+        binding.btnSound.alpha = if (sounds.enabled) 1f else .5f
+    }
 
-    private fun mostrarDialogoFinJuego(puntajeFinal: Int) {
-        val nombreEditText = EditText(this)
-        nombreEditText.hint = "Ingresa tu nombre"
+    private fun showPauseDialog() {
+        binding.btnPausa.setImageResource(android.R.drawable.ic_media_play)
+        MaterialAlertDialogBuilder(this).setTitle("Pausa")
+            .setMessage("La arcade te espera.")
+            .setPositiveButton("Continuar") { _, _ -> viewModel.pausarJuego(); binding.btnPausa.setImageResource(R.drawable.ic_pause_arcade) }
+            .setNeutralButton("Reiniciar") { _, _ -> restart() }
+            .setNegativeButton("Menú") { _, _ -> viewModel.detenerJuego(); finish() }
+            .setOnCancelListener { viewModel.pausarJuego(); binding.btnPausa.setImageResource(R.drawable.ic_pause_arcade) }
+            .show()
+    }
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Juego Terminado")
-            .setMessage("Tu puntaje final es: $puntajeFinal")
-            .setView(nombreEditText)
-            .setPositiveButton("Guardar") { _, _ ->
-                val nombre = nombreEditText.text.toString().ifEmpty { "Anónimo" }
-                viewModel.guardarPuntaje(this, nombre)
-                val intent = PuntajeList.newIntent(this)
-                startActivity(intent)
-                finish()
-            }
-            .setNegativeButton("Cancelar", null)
+    private fun showReward(message: String) {
+        val banner = TextView(this).apply {
+            text = "✦  $message"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(16, 10, 16, 10)
+            setBackgroundResource(R.drawable.bg_hud_card)
+            elevation = 12 * resources.displayMetrics.density
+        }
+        binding.root.addView(banner, ConstraintLayout.LayoutParams(-1, -2).apply {
+            topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+            topMargin = (160 * resources.displayMetrics.density).toInt()
+            marginStart = (24 * resources.displayMetrics.density).toInt()
+            marginEnd = (24 * resources.displayMetrics.density).toInt()
+        })
+        banner.alpha = 0f
+        banner.animate().alpha(1f).setDuration(180).start()
+        lifecycleScope.launch {
+            delay(2800)
+            banner.animate().alpha(0f).setDuration(180).withEndAction { binding.root.removeView(banner) }.start()
+        }
+    }
+
+    private fun showGameOver(score: Int) {
+        val name = EditText(this).apply {
+            hint = "Tu nombre"
+            setSingleLine(true)
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+            setPadding(22, 8, 22, 8)
+        }
+        val dialog = MaterialAlertDialogBuilder(this).setTitle("GAME OVER")
+            .setMessage("Puntaje final: $score\n¡Guarda tu marca en el Top 10!")
+            .setView(name)
             .setCancelable(false)
-            .show()
+            .setPositiveButton("Guardar", null)
+            .setNegativeButton("Menú") { _, _ -> finish() }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                viewModel.guardarPuntaje(this, name.text.toString().ifBlank { "Anónimo" }) {
+                    startActivity(PuntajeList.newIntent(this)); finish()
+                }
+            }
+        }
+        dialog.show()
     }
 
+    private fun confirmLeave() {
+        MaterialAlertDialogBuilder(this).setTitle("Volver al menú")
+            .setMessage("¿Salir de la partida?")
+            .setNegativeButton("Continuar", null)
+            .setPositiveButton("Salir") { _, _ -> viewModel.detenerJuego(); finish() }.show()
+    }
+    override fun onBackPressed() = confirmLeave()
     override fun onPause() {
         super.onPause()
         viewModel.pausarEnSegundoPlano()
         binding.btnPausa.setImageResource(android.R.drawable.ic_media_play)
     }
-
-
-    companion object {
-        fun newIntent(context: Context): Intent {
-            return Intent(context, MainActivity::class.java)
-        }
-
-
-    }
+    override fun onDestroy() { sounds.close(); super.onDestroy() }
+    companion object { fun newIntent(context: Context) = Intent(context, MainActivity::class.java) }
 }

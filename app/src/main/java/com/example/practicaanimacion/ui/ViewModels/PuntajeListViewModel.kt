@@ -15,7 +15,7 @@ class PuntajeListViewModel: ViewModel() {
     fun loadPuntajes(context: Context) {
      viewModelScope.launch {
          puntajes.postValue(
-             PuntajeRepository.getPuntajes(context) as ArrayList<Puntaje>
+             ArrayList(PuntajeRepository.getPuntajes(context))
          )
      }
     }

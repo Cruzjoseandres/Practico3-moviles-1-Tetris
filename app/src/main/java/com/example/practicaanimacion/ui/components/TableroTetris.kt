@@ -40,7 +40,7 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
     }
 
     private val pincelCuadricula = Paint().apply {
-        color = Color.DKGRAY
+        color = Color.argb(16, 255, 255, 255)
         style = Paint.Style.STROKE
         strokeWidth = 1f
     }
@@ -90,17 +90,21 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
                 pincelFantasma.color = Color.argb(80, Color.red(themedColor), Color.green(themedColor), Color.blue(themedColor))
                 // Dibujar el interior
                 pincelFantasma.style = Paint.Style.FILL
-                canvas.drawRect(square.x, square.y, square.x + Square.ANCHO_CUADRADO, square.y + Square.ALTO_CUADRADO, pincelFantasma)
+                canvas.drawRect(square.x + 2, square.y + 2, square.x + Square.ANCHO_CUADRADO - 2, square.y + Square.ALTO_CUADRADO - 2, pincelFantasma)
                 // Dibujar el borde
                 pincelFantasma.style = Paint.Style.STROKE
                 pincelFantasma.color = Color.argb(180, Color.red(themedColor), Color.green(themedColor), Color.blue(themedColor))
-                canvas.drawRect(square.x, square.y, square.x + Square.ANCHO_CUADRADO, square.y + Square.ALTO_CUADRADO, pincelFantasma)
+                canvas.drawRect(square.x + 2, square.y + 2, square.x + Square.ANCHO_CUADRADO - 2, square.y + Square.ALTO_CUADRADO - 2, pincelFantasma)
             }
 
             estado.piezaActual?.let { pieza ->
                 pieza.obtenerCuadrados().forEach { drawThemed(canvas, it) }
             }
         }
+        pincel.style = Paint.Style.STROKE
+        pincel.strokeWidth = 4f
+        pincel.color = GameTheme.swatches(theme).first()
+        canvas.drawRect(1f, 1f, anchoTablero * tamanioCelda - 1f, altoTablero * tamanioCelda - 1f, pincel)
         
         canvas.restore()
         if (feedback.isNotEmpty()) {
@@ -128,7 +132,24 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
 
     private fun drawThemed(canvas: Canvas, square: Square) {
         // Copia de dibujo: no cambia los colores del modelo ni de las piezas guardadas.
-        Square(square.x, square.y, GameTheme.color(square.color, theme)).draw(canvas, pincel)
+        val color = GameTheme.color(square.color, theme)
+        val left = square.x + 2f
+        val top = square.y + 2f
+        val right = square.x + Square.ANCHO_CUADRADO - 2f
+        val bottom = square.y + Square.ALTO_CUADRADO - 2f
+        pincel.style = Paint.Style.FILL
+        pincel.color = color
+        canvas.drawRect(left, top, right, bottom, pincel)
+        pincel.color = Color.argb(90, 255, 255, 255)
+        canvas.drawRect(left, top, right, top + 10f, pincel)
+        canvas.drawRect(left, top, left + 10f, bottom, pincel)
+        pincel.color = Color.argb(100, 0, 0, 0)
+        canvas.drawRect(left, bottom - 10f, right, bottom, pincel)
+        canvas.drawRect(right - 10f, top, right, bottom, pincel)
+        pincel.style = Paint.Style.STROKE
+        pincel.strokeWidth = 2f
+        pincel.color = Color.argb(170, 0, 0, 0)
+        canvas.drawRect(left, top, right, bottom, pincel)
     }
 
     private fun dibujarCuadricula(canvas: Canvas) {

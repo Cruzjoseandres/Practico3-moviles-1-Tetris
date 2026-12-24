@@ -22,7 +22,7 @@ class PuntajeAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = score[position]
-        holder.bind(item)
+        holder.bind(item, position)
     }
 
     override fun getItemCount(): Int {
@@ -36,10 +36,11 @@ class PuntajeAdapter(
 
 
     class ViewHolder(private val binding: PuntajeitemBinding) : RecyclerView.ViewHolder(binding.root) {
-        fun bind(puntaje: Puntaje) {
+        fun bind(puntaje: Puntaje, position: Int) {
+            binding.txtRank.text = when (position) { 0 -> "🥇"; 1 -> "🥈"; 2 -> "🥉"; else -> "#${position + 1}" }
             binding.txtnombre.text = puntaje.nombre
             binding.txtPuntaje.text = puntaje.puntaje.toString()
-            binding.txtNivel.text = puntaje.nivel.toString()
+            binding.txtNivel.text = "Nivel ${puntaje.nivel}"
         }
 
     }

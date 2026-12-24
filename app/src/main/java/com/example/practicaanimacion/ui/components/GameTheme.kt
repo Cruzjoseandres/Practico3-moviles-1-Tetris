@@ -12,6 +12,7 @@ object GameTheme {
         listOf("#00ff41", "#008f11", "#76ff8a", "#38bf55")
     ).map { palette -> palette.map(Color::parseColor) }
     fun background(theme: Int): Int = Color.parseColor(backgrounds[theme.coerceIn(0, 3)])
+    fun swatches(theme: Int): List<Int> = palettes[theme.coerceIn(0, 3)]
     fun color(original: Int, theme: Int): Int {
         val palette = palettes[theme.coerceIn(0, 3)]
         return palette[(original.toLong() and 0xffffff).rem(palette.size).toInt()]

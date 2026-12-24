@@ -16,4 +16,7 @@ object PuntajeRepository {
             .puntajeDao()
             .getAllPuntajes()
     }
+    suspend fun clear(context: Context) {
+        AppDatabase.getInstance(context).puntajeDao().deleteAllPuntajes()
+    }
 }
