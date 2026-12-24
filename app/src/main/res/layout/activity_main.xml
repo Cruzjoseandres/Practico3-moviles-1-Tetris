@@ -1,17 +1,231 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg_dark">
-<LinearLayout android:id="@+id/gameHeader" android:layout_width="0dp" android:layout_height="56dp" android:layout_marginHorizontal="16dp" android:gravity="center_vertical" android:orientation="horizontal" app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
-<ImageButton android:id="@+id/btnHome" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_icon_button" android:src="@drawable/ic_home_black_24dp" android:tint="@color/text_primary" android:contentDescription="Volver al menú"/>
-<ImageButton android:id="@+id/btnSound" android:layout_width="38dp" android:layout_height="38dp" android:layout_marginStart="8dp" android:background="@drawable/bg_icon_button" android:src="@drawable/ic_sound_on" android:tint="@color/neon_cyan" android:contentDescription="Silenciar sonido"/>
-<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="TETRISJACP" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold"/>
-<ImageButton android:id="@+id/btnPausa" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_icon_button" android:src="@drawable/ic_pause_arcade" android:tint="@color/text_primary" android:contentDescription="Pausar"/>
-<ImageButton android:id="@+id/btnReiniciar" android:layout_width="38dp" android:layout_height="38dp" android:layout_marginStart="8dp" android:background="@drawable/bg_icon_button" android:src="@drawable/ic_restart_arcade" android:tint="@color/text_primary" android:contentDescription="Reiniciar"/></LinearLayout>
-<LinearLayout android:id="@+id/linearLayoutInfo" android:layout_width="0dp" android:layout_height="84dp" android:layout_marginHorizontal="12dp" android:layout_marginTop="6dp" android:orientation="horizontal" app:layout_constraintTop_toBottomOf="@id/gameHeader" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
-<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="3dp" android:background="@drawable/bg_hud_card" android:gravity="center" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PUNTAJE" android:textColor="@color/text_secondary" android:textSize="10sp"/><TextView android:id="@+id/txtPuntaje" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/neon_cyan" android:textSize="23sp" android:textStyle="bold"/></LinearLayout>
-<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="3dp" android:background="@drawable/bg_hud_card" android:gravity="center" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SIGUIENTE" android:textColor="@color/text_secondary" android:textSize="10sp"/><com.example.practicaanimacion.ui.components.SiguientePiezaView android:id="@+id/vistaSiguientePieza" android:layout_width="60dp" android:layout_height="58dp"/></LinearLayout>
-<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="3dp" android:background="@drawable/bg_hud_card" android:gravity="center" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NIVEL / LÍNEAS" android:textColor="@color/text_secondary" android:textSize="10sp"/><TextView android:id="@+id/txtlevel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1 · 0" android:textColor="@color/neon_purple" android:textSize="20sp" android:textStyle="bold"/><TextView android:id="@+id/txtLineProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0/10" android:textColor="@color/text_secondary" android:textSize="10sp"/></LinearLayout></LinearLayout>
-<FrameLayout android:id="@+id/tableroContainer" android:layout_width="0dp" android:layout_height="0dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp" android:layout_marginHorizontal="12dp" android:background="@drawable/bg_game_board" android:padding="2dp" app:layout_constraintDimensionRatio="1:2" app:layout_constraintTop_toBottomOf="@id/linearLayoutInfo" app:layout_constraintBottom_toTopOf="@id/controlRow" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"><com.example.practicaanimacion.ui.components.TableroTetris android:id="@+id/tableroTetris" android:layout_width="match_parent" android:layout_height="match_parent"/></FrameLayout>
-<LinearLayout android:id="@+id/controlRow" android:layout_width="0dp" android:layout_height="60dp" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp" android:orientation="horizontal" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
-<Button android:id="@+id/btnRotar" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_btn_rotar" app:backgroundTint="@null" android:drawableStart="@drawable/ic_rotate_arcade" android:drawableTint="@color/white" android:drawablePadding="8dp" android:gravity="center" android:text="Rotar" android:textAllCaps="false" android:textColor="@color/white" android:textStyle="bold" android:textSize="17sp"/>
-<Button android:id="@+id/btnBajar" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp" android:background="@drawable/bg_btn_bajar" app:backgroundTint="@null" android:drawableStart="@drawable/ic_down_arcade" android:drawableTint="@color/white" android:drawablePadding="8dp" android:gravity="center" android:text="Bajar" android:textAllCaps="false" android:textColor="@color/white" android:textStyle="bold" android:textSize="17sp"/></LinearLayout>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark">
+
+    <LinearLayout
+        android:id="@+id/gameHeader"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginHorizontal="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btnHome"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_icon_button"
+            android:contentDescription="Volver al menú"
+            android:src="@drawable/ic_home_black_24dp"
+            android:tint="@color/text_primary" />
+
+        <ImageButton
+            android:id="@+id/btnSound"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_icon_button"
+            android:contentDescription="Silenciar sonido"
+            android:src="@drawable/ic_sound_on"
+            android:tint="@color/neon_cyan" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="TETRISJACP"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnPausa"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_icon_button"
+            android:contentDescription="Pausar"
+            android:src="@drawable/ic_pause_arcade"
+            android:tint="@color/text_primary" />
+
+        <ImageButton
+            android:id="@+id/btnReiniciar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_icon_button"
+            android:contentDescription="Reiniciar"
+            android:src="@drawable/ic_restart_arcade"
+            android:tint="@color/text_primary" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/linearLayoutInfo"
+        android:layout_width="0dp"
+        android:layout_height="72dp"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/gameHeader">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="3dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_hud_card"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="PUNTAJE"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/txtPuntaje"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0"
+                android:textColor="@color/neon_cyan"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="3dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_hud_card"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SIGUIENTE"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+
+            <com.example.practicaanimacion.ui.components.SiguientePiezaView
+                android:id="@+id/vistaSiguientePieza"
+                android:layout_width="54dp"
+                android:layout_height="48dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="3dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_hud_card"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NIVEL / LÍNEAS"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/txtlevel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1 · 0"
+                android:textColor="@color/neon_purple"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtLineProgress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0/10"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/tableroContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="6dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_game_board"
+        android:padding="2dp"
+        app:layout_constraintBottom_toTopOf="@id/controlRow"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/linearLayoutInfo">
+
+        <com.example.practicaanimacion.ui.components.TableroTetris
+            android:id="@+id/tableroTetris"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/controlRow"
+        android:layout_width="0dp"
+        android:layout_height="58dp"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginBottom="10dp"
+        android:orientation="horizontal"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <Button
+            android:id="@+id/btnRotar"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_rotar"
+            android:drawableStart="@drawable/ic_rotate_arcade"
+            android:drawablePadding="8dp"
+            android:drawableTint="@color/white"
+            android:gravity="center"
+            android:text="Rotar"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
+
+        <Button
+            android:id="@+id/btnBajar"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_bajar"
+            android:drawableStart="@drawable/ic_down_arcade"
+            android:drawablePadding="8dp"
+            android:drawableTint="@color/white"
+            android:gravity="center"
+            android:text="Bajar"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
+    </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>

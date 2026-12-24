@@ -105,13 +105,13 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnRotar.setOnClickListener { viewModel.rotar(); sounds.rotate() }
         binding.btnBajar.setOnClickListener { viewModel.bajar(); sounds.drop() }
-        binding.tableroTetris.setOnTouchListener { _, event ->
+        binding.tableroContainer.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { touchY = event.y; true }
                 MotionEvent.ACTION_UP -> {
                     if (event.y - touchY > 48 * resources.displayMetrics.density) {
                         viewModel.bajar(); sounds.drop()
-                    } else if (event.x < binding.tableroTetris.width / 2) {
+                    } else if (event.x < view.width / 2f) {
                         viewModel.moverIzquierda(); sounds.move()
                     } else {
                         viewModel.moverDerecha(); sounds.move()

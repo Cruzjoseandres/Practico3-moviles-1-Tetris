@@ -69,14 +69,9 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
 
         val scaleX = width.toFloat() / (anchoTablero * tamanioCelda)
         val scaleY = height.toFloat() / (altoTablero * tamanioCelda)
-        val scale = minOf(scaleX, scaleY)
-
-        val boardWidth = anchoTablero * tamanioCelda * scale
-        val boardHeight = altoTablero * tamanioCelda * scale
 
         canvas.save()
-        canvas.translate((width - boardWidth) / 2f, (height - boardHeight) / 2f)
-        canvas.scale(scale, scale)
+        canvas.scale(scaleX, scaleY)
 
         dibujarCuadricula(canvas)
 
@@ -101,11 +96,6 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
                 pieza.obtenerCuadrados().forEach { drawThemed(canvas, it) }
             }
         }
-        pincel.style = Paint.Style.STROKE
-        pincel.strokeWidth = 4f
-        pincel.color = GameTheme.swatches(theme).first()
-        canvas.drawRect(1f, 1f, anchoTablero * tamanioCelda - 1f, altoTablero * tamanioCelda - 1f, pincel)
-        
         canvas.restore()
         if (feedback.isNotEmpty()) {
             val elapsed = SystemClock.elapsedRealtime() - feedbackStart
