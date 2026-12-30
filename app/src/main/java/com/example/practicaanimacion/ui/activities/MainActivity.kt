@@ -36,7 +36,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sounds: SoundEffects
     private val viewModel: TetrisViewModel by viewModels()
     private var lastLevel = 1
+    private var touchX = 0f
     private var touchY = 0f
+    private var lastDragY = 0f
+    private var hasDragged = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,19 +108,43 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnRotar.setOnClickListener { viewModel.rotar(); sounds.rotate() }
         binding.btnBajar.setOnClickListener { viewModel.bajar(); sounds.drop() }
-        binding.tableroContainer.setOnTouchListener { view, event ->
+        binding.tableroTouchZone.setOnTouchListener { view, event ->
+            val density = resources.displayMetrics.density
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { touchY = event.y; true }
-                MotionEvent.ACTION_UP -> {
-                    if (event.y - touchY > 48 * resources.displayMetrics.density) {
-                        viewModel.bajar(); sounds.drop()
-                    } else if (event.x < view.width / 2f) {
-                        viewModel.moverIzquierda(); sounds.move()
-                    } else {
-                        viewModel.moverDerecha(); sounds.move()
+                MotionEvent.ACTION_DOWN -> {
+                    touchX = event.x
+                    touchY = event.y
+                    lastDragY = event.y
+                    hasDragged = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (event.y - touchY > 12 * density) {
+                        hasDragged = true
+                        val dragStep = 22 * density
+                        while (event.y - lastDragY >= dragStep) {
+                            if (viewModel.moverAbajo()) sounds.move()
+                            lastDragY += dragStep
+                        }
                     }
                     true
                 }
+                MotionEvent.ACTION_UP -> {
+                    if (!hasDragged &&
+                        kotlin.math.abs(event.x - touchX) < 25 * density &&
+                        kotlin.math.abs(event.y - touchY) < 15 * density
+                    ) {
+                        if (event.x < view.width / 2f) {
+                            viewModel.moverIzquierda(); sounds.move()
+                        } else {
+                            viewModel.moverDerecha(); sounds.move()
+                        }
+                        view.performClick()
+                    }
+                    hasDragged = false
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> { hasDragged = false; true }
                 else -> false
             }
         }

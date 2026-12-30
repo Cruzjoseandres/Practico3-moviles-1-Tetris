@@ -160,25 +160,36 @@
         </LinearLayout>
     </LinearLayout>
 
-    <FrameLayout
-        android:id="@+id/tableroContainer"
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/tableroTouchZone"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginHorizontal="6dp"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="8dp"
-        android:background="@drawable/bg_game_board"
-        android:padding="2dp"
         app:layout_constraintBottom_toTopOf="@id/controlRow"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/linearLayoutInfo">
 
-        <com.example.practicaanimacion.ui.components.TableroTetris
-            android:id="@+id/tableroTetris"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </FrameLayout>
+        <FrameLayout
+            android:id="@+id/tableroContainer"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginHorizontal="6dp"
+            android:background="@drawable/bg_game_board"
+            android:padding="2dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintDimensionRatio="1:2"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <com.example.practicaanimacion.ui.components.TableroTetris
+                android:id="@+id/tableroTetris"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <LinearLayout
         android:id="@+id/controlRow"

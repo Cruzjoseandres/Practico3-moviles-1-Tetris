@@ -89,6 +89,7 @@ class TetrisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun moverIzquierda() { if (juegoActivo && !estaPausado) tableroJuego.moverPiezaIzquierda() }
     fun moverDerecha() { if (juegoActivo && !estaPausado) tableroJuego.moverPiezaDerecha() }
+    fun moverAbajo(): Boolean = juegoActivo && !estaPausado && tableroJuego.moverPiezaAbajo()
     fun rotar() { if (juegoActivo && !estaPausado) tableroJuego.rotarPieza() }
     fun bajar() {
         if (!juegoActivo || estaPausado) return

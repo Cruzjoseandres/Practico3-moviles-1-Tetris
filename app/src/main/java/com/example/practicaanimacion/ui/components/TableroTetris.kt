@@ -67,11 +67,17 @@ class TableroTetris(context: Context?, attrs: AttributeSet?) : View(context, att
         super.onDraw(canvas)
         canvas.drawColor(GameTheme.background(theme))
 
-        val scaleX = width.toFloat() / (anchoTablero * tamanioCelda)
-        val scaleY = height.toFloat() / (altoTablero * tamanioCelda)
+        val scale = minOf(
+            width.toFloat() / (anchoTablero * tamanioCelda),
+            height.toFloat() / (altoTablero * tamanioCelda)
+        )
 
         canvas.save()
-        canvas.scale(scaleX, scaleY)
+        canvas.translate(
+            (width - anchoTablero * tamanioCelda * scale) / 2f,
+            (height - altoTablero * tamanioCelda * scale) / 2f
+        )
+        canvas.scale(scale, scale)
 
         dibujarCuadricula(canvas)
 
